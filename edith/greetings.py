@@ -1,6 +1,11 @@
-"""Cumprimentos para testar a voz. Alguns têm termos em inglês, para testar as pronúncias."""
+"""Cumprimentos para testar a voz. Alguns têm termos em inglês, para testar as pronúncias.
+
+PHRASES vale sempre; SPECIAL só vale quando a condição bate com o dia e a hora.
+"""
 import random
-import time
+from datetime import datetime, timedelta
+
+SPECIAL_CHANCE = 0.5  # havendo falas do momento, metade das vezes sai uma delas
 
 PHRASES = [
     "{hello}! Eu sou a Edith. Está me ouvindo bem?",
@@ -27,7 +32,6 @@ PHRASES = [
     "{hello}! Na minha máquina funciona. E olha que eu moro na sua.",
     "Oi! Contei as abas do seu browser. Vamos fingir que eu não contei.",
     "O build passou de primeira. Desconfie.",
-    "{hello}! Hoje é um ótimo dia para não fazer deploy na sexta-feira.",
     "Oi! Se o teste falhar, a gente culpa o cache. Sempre foi o cache.",
     "Fiz um rebase na minha vida e só tive três conflitos.",
     "{hello}! Vi um arquivo chamado final, versão dois, agora vai. Eu não julgo.",
@@ -43,6 +47,114 @@ PHRASES = [
     "O Claude pensa, eu falo e você leva o crédito. Que equipe!",
     "Psiu! Um, dois, três, testando. Se saiu do outro lado da casa, confere o bluetooth.",
     "{hello}! Hoje eu acordei com vontade de falar. Ainda bem que você apertou o botão.",
+
+    # mais algumas
+    "Oi! Eu sou feita de meio bloco e muita força de vontade.",
+    "{hello}! Fechei uma janela sua. Calma, era só o balão de fala.",
+    "Atenção, senhores bytes, aqui é a Edith falando. Tripulação, preparar para o commit.",
+    "Oi! Eu não tenho pernas longas, tenho quatorze pixels muito bem aproveitados.",
+    "{hello}! Li o seu código inteiro. Gostei dos espaços em branco.",
+    "Existem dois tipos de pessoa: as que fazem backup e as que vão começar a fazer.",
+    "Oi! O merge foi tranquilo. Suspeito, mas tranquilo.",
+    "{hello}! Perguntei ao Claude o sentido da vida e ele abriu um pull request.",
+    "Se eu tivesse um real para cada ponto e vírgula esquecido, eu comprava mais pixels.",
+    "Oi! Ajeitei os óculos, limpei a garganta e esqueci o que ia dizer.",
+]
+
+
+MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY = range(7)
+
+
+def on(*days):
+    return lambda now: now.weekday() in days
+
+
+def between(start, end):
+    """Hora cheia, de `start` até antes de `end`."""
+    return lambda now: start <= now.hour < end
+
+
+def date(month, *days):
+    return lambda now: now.month == month and now.day in days
+
+
+def both(*conditions):
+    return lambda now: all(condition(now) for condition in conditions)
+
+
+SPECIAL = [
+    # dias da semana
+    (on(MONDAY), [
+        "{hello}! É segunda-feira. Respira, a gente resolve um ticket de cada vez.",
+        "Segunda-feira detectada. Aumentando a dose de café em cinquenta por cento.",
+    ]),
+    (both(on(MONDAY), between(5, 12)), [
+        "Bom dia! Segunda de manhã, e o seu código de sexta está te esperando. Ele não lembra de nada, e você também não.",
+    ]),
+    (on(TUESDAY), ["{hello}! Terça-feira: a segunda já passou, e ninguém se machucou."]),
+    (on(WEDNESDAY), ["{hello}! Quarta-feira, bem no meio da semana. Daqui para a frente é só descida."]),
+    (on(THURSDAY), ["{hello}! Quinta-feira é a última chance de fazer deploy com a consciência limpa."]),
+    (on(FRIDAY), [
+        "{hello}! Hoje é sexta-feira, um ótimo dia para não fazer deploy.",
+        "Sextou! Larga esse deploy e ninguém se machuca.",
+        "Oi! É sexta-feira. Se alguém pedir só uma mudancinha rápida, finja que caiu a internet.",
+    ]),
+    (both(on(FRIDAY), between(17, 24)), [
+        "Sexta-feira, fim do dia. Faz o commit, faz o push e foge.",
+    ]),
+    (lambda now: now.weekday() == FRIDAY and now.day == 13, [
+        "Sexta-feira treze! Hoje até o teste que sempre passa merece respeito.",
+    ]),
+    (on(SATURDAY, SUNDAY), [
+        "{hello}! É fim de semana. Isto é diversão ou alguém te obrigou? Pisca duas vezes.",
+        "Oi! Código no fim de semana só vale se for projeto pessoal. Eu, por exemplo, conto.",
+    ]),
+    (both(on(SUNDAY), between(18, 24)), [
+        "Domingo à noite. Está ouvindo? É a segunda-feira subindo a escada.",
+    ]),
+
+    # horas do dia
+    (between(0, 5), [
+        "Psiu! É madrugada. O bug vai continuar aí amanhã, eu prometo.",
+        "Oi! A esta hora, só eu, você e o cron estamos de pé.",
+        "Boa madrugada! Código escrito agora se chama surpresa de amanhã.",
+    ]),
+    (between(5, 8), [
+        "Bom dia! Tão cedo assim? Nem o meu coque acordou ainda.",
+        "Bom dia! O sol, o café e eu acabamos de carregar.",
+    ]),
+    (between(8, 11), ["Bom dia! Já tomou café? Eu não posso, molha os pixels."]),
+    (between(12, 14), [
+        "Oi! É hora do almoço. O servidor aguenta sozinho, você não.",
+        "Boa tarde! Se ainda não almoçou, isto não é um teste de voz, é uma bronca.",
+    ]),
+    (between(15, 17), ["Boa tarde! Está na hora do cafezinho. Eu cuido do terminal."]),
+    (between(18, 22), [
+        "Boa noite! O expediente acabou ou foi só o sol que desistiu?",
+        "Boa noite! Hora de fechar algumas abas. Eu sei que você não vai.",
+    ]),
+    (between(22, 24), ["Boa noite! Só mais um commit, né? Eu já ouvi essa antes."]),
+
+    # datas
+    (lambda now: now.day == 1, ["{hello}! Mês novo, branch nova. O que ficou no mês passado é legado."]),
+    (lambda now: (now + timedelta(days=1)).day == 1, ["Oi! Hoje é o último dia do mês. O relatório está pronto? Perguntei só por perguntar."]),
+    (date(1, 1), ["Feliz ano novo! Se algum teste quebrou à meia-noite, o culpado é o fuso horário."]),
+    (date(1, *range(2, 8)), ["{hello}! Ano novo, código novo. Quer dizer, o mesmo código, mas com esperança."]),
+    (date(3, 14), ["Feliz dia do pi! Três vírgula quatorze, quinze, noventa e dois. O resto eu deixo com você."]),
+    (date(4, 1), ["Oi! Hoje todos os testes passaram, a documentação está em dia e ninguém tem dúvida. Primeiro de abril!"]),
+    (date(5, 4), ["{hello}! Quatro de maio. Que a força esteja com o seu build."]),
+    (date(6, 12), ["Feliz dia dos namorados! Eu e o terminal estamos num relacionamento sério."]),
+    (date(6, 23, 24), ["Viva São João! Só não pula a fogueira perto do servidor."]),
+    # o dia 256 do ano, porque 256 cabe em um byte
+    (lambda now: now.timetuple().tm_yday == 256, ["Feliz dia de quem programa! É o dia duzentos e cinquenta e seis do ano. Você merece um byte de bolo."]),
+    (date(10, 31), ["Buuu! Feliz Halloween. A minha fantasia é de código legado sem teste."]),
+    (date(12, 24), ["{hello}! Véspera de Natal. O Papai Noel usa trenó, eu uso paraquedas. Mais prático."]),
+    (date(12, 25), ["Feliz Natal! Eu queria uma resolução maior de presente, mas estou feliz com os meus pixels."]),
+    (date(12, *range(26, 31)), [
+        "{hello}! O ano está acabando. Dá tempo de resolver aquele TODO de janeiro.",
+        "Oi! Entre o Natal e o Ano Novo ninguém sabe que dia é hoje. Eu sei, mas não vou contar.",
+    ]),
+    (date(12, 31), ["Último dia do ano! Salva tudo, fecha as abas e vai comer lentilha."]),
 ]
 
 
@@ -50,7 +162,15 @@ def hello(hour):
     return "Bom dia" if 5 <= hour < 12 else "Boa tarde" if 12 <= hour < 18 else "Boa noite"
 
 
-def pick(previous=None):
+def specials(now):
+    """As falas que só combinam com este momento."""
+    return [phrase for matches, phrases in SPECIAL if matches(now) for phrase in phrases]
+
+
+def pick(previous=None, now=None):
     """Sorteia uma frase diferente da anterior; devolve (frase, texto pronto)."""
-    phrase = random.choice([p for p in PHRASES if p != previous])
-    return phrase, phrase.format(hello=hello(time.localtime().tm_hour))
+    now = now or datetime.now()
+    special = [p for p in specials(now) if p != previous]
+    usual = [p for p in PHRASES if p != previous]
+    phrase = random.choice(special if special and random.random() < SPECIAL_CHANCE else usual)
+    return phrase, phrase.format(hello=hello(now.hour))

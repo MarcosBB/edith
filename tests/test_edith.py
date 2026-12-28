@@ -5,12 +5,13 @@ import threading
 import time
 import unittest
 import wave
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
 os.environ["EDITH_HOME"] = tempfile.mkdtemp(prefix="edith-teste-", dir="/tmp")
 
-from edith import audio, engine, paths, speech, tui  # noqa: E402
+from edith import audio, engine, greetings, paths, speech, tui  # noqa: E402
 from edith.canvas import Canvas, background, clean  # noqa: E402
 
 
@@ -251,6 +252,41 @@ class SpeechTest(unittest.TestCase):
             speech.retry_at.clear()
             speech.record("oi", Path("/tmp/x.wav"), 0.6)
             self.assertEqual(calls.count("swift"), 2)
+
+
+class GreetingTest(unittest.TestCase):
+    def test_friday_lines_only_on_friday(self):
+        lines = [p for matches, phrases in greetings.SPECIAL for p in phrases if "sexta-feira" in p.lower()]
+        self.assertGreater(len(lines), 3)
+        self.assertFalse([p for p in greetings.PHRASES if "sexta" in p.lower()])
+        for day in range(365):
+            now = datetime(2027, 1, 1, 18) + timedelta(days=day)
+            if now.weekday() != greetings.FRIDAY:
+                self.assertFalse(set(greetings.specials(now)) & set(lines), now)
+
+    def test_every_special_line_has_its_moment(self):
+        moments = (datetime(2026, 1, 1) + timedelta(hours=h) for h in range(24 * 365))
+        seen = {phrase for now in moments for phrase in greetings.specials(now)}
+        self.assertEqual(seen, {p for _, phrases in greetings.SPECIAL for p in phrases})
+
+    def test_hour_and_date_limits(self):
+        def says(piece, *when):
+            return any(piece in p for p in greetings.specials(datetime(*when)))
+
+        self.assertTrue(says("madrugada", 2027, 3, 2, 4, 59))
+        self.assertFalse(says("madrugada", 2027, 3, 2, 5))
+        self.assertTrue(says("Natal!", 2027, 12, 25, 10))
+        self.assertFalse(says("Natal!", 2027, 12, 26, 10))
+        self.assertTrue(says("último dia do mês", 2028, 2, 29, 10))
+        self.assertTrue(says("treze", 2026, 11, 13, 10))
+
+    def test_pick_never_repeats_and_fills_the_greeting(self):
+        previous = None
+        for hour in list(range(24)) * 20:
+            phrase, text = greetings.pick(previous, datetime(2027, 3, 5, hour))
+            self.assertNotEqual(phrase, previous)
+            self.assertNotIn("{", text)
+            previous = phrase
 
 
 class ScreenTest(unittest.TestCase):
