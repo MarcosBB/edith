@@ -25,7 +25,7 @@ edith
 | `↑` `↓` | escolhe uma fala anterior |
 | `enter` | toca de novo a fala escolhida |
 | `s` | pula a fala atual |
-| `x` | pula a atual e esvazia a fila |
+| `x` | para a fala atual e esvazia a fila; sem nada tocando, apaga as falas anteriores (pede um segundo `x`) |
 | `q` | fecha a tela (a Edith continua falando) |
 
 `edith tela --sem-intro` pula a entrada de paraquedas; qualquer tecla também. O terminal precisa de pelo menos 72x23.
@@ -48,6 +48,7 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 | `edith mudo` / `edith som` | tira e volta o som |
 | `edith pausa` / `edith continua` | para e retoma |
 | `edith pula` / `edith limpa` | pula a atual / pula e esvazia a fila |
+| `edith esquece` | apaga as falas guardadas, sem perguntar |
 | `edith status` / `edith desliga` | mostra o estado / encerra o motor |
 
 ## Como funciona

@@ -24,13 +24,14 @@ def build_parser():
     replay.add_argument("which", nargs="?", default="1", help="id, ou 1 para a última, 2 para a penúltima...")
     replay.add_argument("--esperar", action="store_true", help="só volta quando a fala acabar")
 
+    sub.add_parser("limpa", help="pula a atual e esvazia a fila")
     history = sub.add_parser("historico", help="lista as falas guardadas")
     history.add_argument("-n", type=int, default=10, help="quantas mostrar (padrão: 10)")
 
     for name, text in (
         ("mudo", "tira o som; as falas seguem em texto"), ("som", "volta o som"),
         ("pausa", "para no ponto atual"), ("continua", "retoma de onde parou"),
-        ("pula", "pula a fala atual"), ("limpa", "pula a atual e esvazia a fila"),
+        ("pula", "pula a fala atual"), ("esquece", "apaga as falas guardadas"),
         ("status", "mostra como ela está"), ("desliga", "encerra o motor"),
     ):
         sub.add_parser(name, help=text)
@@ -89,6 +90,8 @@ def run(args):
         client.ask("skip")
     elif command == "limpa":
         client.ask("clear")
+    elif command == "esquece":
+        print(f"falas apagadas: {client.ask('forget')['forgotten']}")
     elif command == "desliga":
         client.ask("quit")
     elif command == "status":

@@ -119,6 +119,18 @@ class Engine:
         self.skipping = self.current is not None
         return {"cleared": count + self.skipping}
 
+    def do_forget(self, request):
+        """Apaga o histórico e os áudios, menos os que ainda estão tocando ou na fila."""
+        busy = {item["id"] for item in self.queue}
+        if self.current:
+            busy.add(self.current["id"])
+        gone = [item for item in self.history if item["id"] not in busy]
+        self.history = [item for item in self.history if item["id"] in busy]
+        save(paths.HISTORY, self.history)
+        for item in gone:
+            (paths.AUDIO / f"{item['id']}.wav").unlink(missing_ok=True)
+        return {"forgotten": len(gone)}
+
     def do_status(self, request):
         step = int(self.position / audio.STEP)
         level = self.levels[step] if step < len(self.levels) else 0

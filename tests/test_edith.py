@@ -139,6 +139,20 @@ class EngineTest(unittest.TestCase):
         self.until(lambda: self.result(second) == "pulada")
         self.assertEqual(self.result(third), "pulada")
 
+    def test_forget_keeps_what_is_in_use(self):
+        first, second = self.ask("say", text="um"), self.ask("say", text="dois")
+        self.until(lambda: self.result(second))
+        self.ask("pause", on=True)
+        self.ask("replay", id=second["id"])
+        self.until(lambda: self.ask("status")["current"])
+        self.assertEqual(self.ask("forget")["forgotten"], 1)
+        self.assertEqual({p.stem for p in paths.AUDIO.iterdir()}, {second["id"]})
+        self.assertFalse(self.engine.handle({"cmd": "replay", "id": first["id"]})["ok"])
+        self.assertEqual(self.ask("clear")["cleared"], 1)
+        self.until(lambda: not self.ask("status")["current"])
+        self.assertEqual(self.ask("forget")["forgotten"], 1)
+        self.assertEqual(engine.load(paths.HISTORY, None), [])
+
     def test_failure_does_not_stop_the_queue(self):
         good = self.engine.synthesize
         self.engine.synthesize = mock.Mock(side_effect=RuntimeError("quebrou"))
@@ -201,6 +215,22 @@ class ScreenTest(unittest.TestCase):
             for state in states:
                 screen.state, screen.selected = state, max(0, len(state["history"]) - 1)
                 screen.frame(size, 100, 100)
+
+    def test_x_clears_queue_first_and_confirms_before_erasing(self):
+        item = {"id": "a", "text": "um", "who": "claude", "at": 0}
+        idle = {**tui.EMPTY, "history": [item]}
+        screen, asked = tui.Screen(), []
+        screen.ask = lambda cmd, **_: asked.append(cmd) or {"forgotten": 1}
+        screen.state = {**idle, "queue": [item]}
+        screen.press("x")
+        self.assertEqual(asked, ["clear"])
+        screen.state = idle
+        screen.press("x")
+        screen.press("down")  # outra tecla desiste
+        screen.press("x")
+        self.assertEqual(asked, ["clear"])
+        screen.press("x")
+        self.assertEqual(asked, ["clear", "forget"])
 
     def test_render_only_sends_changes(self):
         first, second = Canvas(20, 5), Canvas(20, 5)

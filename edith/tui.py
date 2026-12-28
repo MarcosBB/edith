@@ -213,6 +213,7 @@ class Screen:
         self.selected = 0
         self.notice, self.notice_until = "", 0
         self.retry = 0
+        self.confirm_until = 0  # até quando um segundo x apaga o histórico
         self.running = True
 
     def ask(self, cmd, **fields):
@@ -235,11 +236,13 @@ class Screen:
                 self.client = None
             return None
 
-    def warn(self, text):
-        self.notice, self.notice_until = text, time.monotonic() + 3
+    def warn(self, text, seconds=3):
+        self.notice, self.notice_until = text, time.monotonic() + seconds
 
     def press(self, key):
         items = self.state["history"]
+        confirmed = time.monotonic() < self.confirm_until
+        self.confirm_until = self.notice_until = 0  # qualquer outra tecla desiste de apagar
         if key == "q":
             self.running = False
         elif key == "up":
@@ -255,7 +258,24 @@ class Screen:
         elif key == "s":
             self.ask("skip")
         elif key == "x":
-            self.ask("clear")
+            self.clear(confirmed)
+
+    def clear(self, confirmed):
+        """Primeiro o que está tocando e a fila; sem nada disso, o histórico, com confirmação."""
+        count = len(self.state["history"])
+        if confirmed:
+            answer = self.ask("forget")
+            if answer:
+                self.selected = 0
+                self.warn(f"falas apagadas: {answer['forgotten']}")
+        elif self.state["current"] or self.state["queue"]:
+            if self.ask("clear"):
+                self.warn("fila limpa")
+        elif count:
+            self.confirm_until = time.monotonic() + 5
+            self.warn(f"apagar as falas anteriores ({count})? x confirma", 5)
+        else:
+            self.warn("nada para limpar")
 
     def refresh(self):
         fresh = self.ask("status")
