@@ -2,11 +2,17 @@
 import os
 import re
 import subprocess
+import tempfile
+import time
 from pathlib import Path
 
-VOICE = "Luciana"  # voz feminina brasileira do `say`
+SIRI_PREFIX = "com.apple.siri.natural."
+SIRI_VOICE = SIRI_PREFIX + "Sandra"  # voz feminina brasileira da Siri, a mais natural
+VOICE = "Luciana"  # usada enquanto a da Siri não estiver baixada
 BETTER = ("premium", "aprimorada", "enhanced")  # versões melhores, se forem baixadas nos Ajustes
 WORDS = Path(__file__).with_name("pronuncias.txt")
+
+installed, recheck = set(), {}  # o que já se sabe das vozes da Siri
 
 
 def load_words():
@@ -43,8 +49,40 @@ def choose_voice(listing, wanted):
     return next(iter(better or found), None)
 
 
+def render(voice):
+    """Áudio de uma palavra curta, só para comparar vozes; não toca nada."""
+    with tempfile.TemporaryDirectory(prefix="edith-voz-") as folder:
+        path = Path(folder) / "voz.wav"
+        subprocess.run(
+            ["say", "-v", voice, "-o", str(path), "--data-format=LEI16@22050", "oi"],
+            capture_output=True, timeout=20,
+        )
+        return path.read_bytes() if path.exists() else b""
+
+
+def siri_installed(voice):
+    """O `say` não lista as vozes da Siri e, sem a voz, usa outra calado.
+
+    Por isso a comparação com um nome que não existe: áudio igual quer dizer voz ausente.
+    """
+    if voice in installed:
+        return True
+    if time.monotonic() < recheck.get(voice, 0):
+        return False
+    if render(voice) != render(SIRI_PREFIX + "Inexistente"):
+        installed.add(voice)
+        return True
+    recheck[voice] = time.monotonic() + 60  # pode ser baixada com o motor ligado
+    return False
+
+
 def voice_options():
-    """Argumentos de voz do `say`. EDITH_VOZ troca a voz; sem a voz instalada, usa a do sistema."""
+    """Argumentos de voz do `say`: EDITH_VOZ, senão a Sandra da Siri, senão a Luciana."""
+    wanted = os.environ.get("EDITH_VOZ") or SIRI_VOICE
+    if wanted.startswith(SIRI_PREFIX):
+        if siri_installed(wanted):
+            return ["-v", wanted]
+        wanted = VOICE
     listing = subprocess.run(["say", "-v", "?"], capture_output=True, text=True).stdout
-    voice = choose_voice(listing, os.environ.get("EDITH_VOZ") or VOICE)
+    voice = choose_voice(listing, wanted)
     return ["-v", voice] if voice else []

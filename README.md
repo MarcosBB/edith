@@ -57,12 +57,12 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 
 - Um motor em segundo plano (`edith/engine.py`) cuida da fila, do som e do histórico. Ele liga sozinho no primeiro pedido e se encerra com o `q` da tela, com `edith desliga` ou após 15 minutos sem uso.
 - A tela e os comandos conversam com ele por um socket local, que só o seu usuário acessa.
-- A voz é a Luciana, a feminina brasileira do `say`. Se uma versão melhor dela for baixada nos Ajustes do macOS, a Edith passa a usá-la sozinha.
+- A voz é a Sandra, a feminina brasileira da Siri. Ela precisa ser baixada nos Ajustes do macOS (Acessibilidade, vozes de Português do Brasil, Siri). Enquanto não estiver no Mac, a Edith usa a Luciana, mais robótica.
 - As pronúncias dos termos em inglês ficam em `edith/pronuncias.txt` (`palavra=pronúncia`, uma por linha) e valem já na próxima fala.
 - A Edith e o comando `fala` do `claude-config` nunca tocam ao mesmo tempo.
 - As últimas 100 falas ficam em `~/.local/share/edith`, com texto e áudio. Mudo e pausa continuam valendo depois de reiniciar.
 
-`EDITH_HOME` troca a pasta dos dados `EDITH_VOZ` troca a voz e `EDITH_VOLUME` muda o volume (`0` serve para testar sem som).
+`EDITH_HOME` troca a pasta dos dados `EDITH_VOZ` troca a voz (nome do `say` ou `com.apple.siri.natural.Nome`) e `EDITH_VOLUME` muda o volume (`0` serve para testar sem som).
 
 ## Testes
 

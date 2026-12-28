@@ -228,6 +228,18 @@ class SpeechTest(unittest.TestCase):
             speech.choose_voice(basic + "Luciana (Premium) pt_BR    # Olá", "Luciana"), "Luciana (Premium)")
         self.assertIsNone(speech.choose_voice(basic, "Samantha"))
 
+    def test_siri_voice_is_used_only_when_installed(self):
+        siri, fake = speech.SIRI_VOICE, speech.SIRI_PREFIX + "Inexistente"
+        sounds = {siri: b"outra", fake: b"outra"}
+        with mock.patch.object(speech, "render", sounds.get), \
+                mock.patch.object(speech, "installed", set()), mock.patch.object(speech, "recheck", {}):
+            self.assertFalse(speech.siri_installed(siri))
+            sounds[siri] = b"sandra"
+            self.assertFalse(speech.siri_installed(siri))  # ainda dentro do intervalo
+            speech.recheck.clear()
+            self.assertTrue(speech.siri_installed(siri))
+            self.assertEqual(speech.voice_options(), ["-v", siri])
+
 
 class ScreenTest(unittest.TestCase):
     def test_clean_removes_escapes_and_wide_characters(self):
