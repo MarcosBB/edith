@@ -245,6 +245,8 @@ class Screen:
         self.confirm_until = self.notice_until = 0  # qualquer outra tecla desiste de apagar
         if key == "q":
             self.running = False
+            if self.client:  # sem conexão não há o que desligar, e pedir ligaria um motor novo
+                self.ask("quit")
         elif key == "up":
             self.selected = max(0, self.selected - 1)
         elif key == "down":

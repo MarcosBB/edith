@@ -149,6 +149,7 @@ class Engine:
 
     def do_quit(self, request):
         self.running = False
+        paths.SOCKET.unlink(missing_ok=True)  # quem chegar agora já liga um motor novo
         return {}
 
     # --- reprodução --------------------------------------------------------
@@ -278,10 +279,15 @@ class Engine:
 def main():
     paths.prepare()
     lock = open(paths.LOCK, "w")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        return  # já existe um motor rodando
+    deadline = time.monotonic() + 3  # o motor anterior pode estar terminando de fechar
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except OSError:
+            if time.monotonic() > deadline:
+                return  # já existe um motor rodando
+            time.sleep(0.05)
     Engine().serve()
 
 

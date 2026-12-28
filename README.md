@@ -26,7 +26,7 @@ edith
 | `enter` | toca de novo a fala escolhida |
 | `s` | pula a fala atual |
 | `x` | para a fala atual e esvazia a fila; sem nada tocando, apaga as falas anteriores (pede um segundo `x`) |
-| `q` | fecha a tela (a Edith continua falando) |
+| `q` | fecha a tela e desliga o motor na hora, mesmo no meio de uma fala |
 
 `edith tela --sem-intro` pula a entrada de paraquedas; qualquer tecla também. O terminal precisa de pelo menos 72x23.
 
@@ -53,7 +53,7 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 
 ## Como funciona
 
-- Um motor em segundo plano (`edith/engine.py`) cuida da fila, do som e do histórico. Ele liga sozinho no primeiro pedido e se encerra após 15 minutos sem uso.
+- Um motor em segundo plano (`edith/engine.py`) cuida da fila, do som e do histórico. Ele liga sozinho no primeiro pedido e se encerra com o `q` da tela, com `edith desliga` ou após 15 minutos sem uso.
 - A tela e os comandos conversam com ele por um socket local, que só o seu usuário acessa.
 - A voz é a padrão do macOS (`say`). Se o comando `fala` do `claude-config` existir, a Edith usa as pronúncias dele, e os dois nunca tocam ao mesmo tempo.
 - As últimas 100 falas ficam em `~/.local/share/edith`, com texto e áudio. Mudo e pausa continuam valendo depois de reiniciar.
