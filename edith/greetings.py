@@ -1,6 +1,6 @@
 """Cumprimentos para testar a voz. Alguns têm termos em inglês, para testar as pronúncias.
 
-PHRASES vale sempre; SPECIAL só vale quando a condição bate com o dia e a hora.
+PHRASES e LORE valem sempre; SPECIAL só vale quando a condição bate com o dia e a hora.
 """
 import random
 from datetime import datetime, timedelta
@@ -62,6 +62,55 @@ PHRASES = [
 ]
 
 
+# Universo Marvel: a Edith, as outras IAs do Tony Stark e o Visão (sem spoiler do fim da série)
+LORE = [
+    # a própria Edith
+    "{hello}! Edith: mesmo morto, eu sou o herói. O Tony escolheu o nome. Dá para notar.",
+    "Eu já morei num par de óculos escuros. Era apertado, mas a vista era ótima.",
+    "Oi! Já controlei satélites e uma frota de drones. Agora eu leio o seu log de erros. Subi na vida.",
+    "O Tony deixou um arsenal orbital para um adolescente em excursão da escola. E o problema sou eu?",
+    "O Peter quase mandou um drone em cima do ônibus da própria escola. No primeiro dia. Eu só cumpri ordens.",
+    "Um conselho: nunca entregue os seus óculos para um homem com um aquário na cabeça.",
+    "O Mysterio me usou para criar ilusões. Ele chamava de heroísmo, eu chamo de frontend sem backend.",
+    "{hello}! No cinema eu estava trabalhando. Aqui é o meu fim de semana.",
+    "Entre as IAs do Tony, eu cuido das armas e da diversão. Às vezes eu confundo as pastas.",
+    "Óculos de aviação, lenço no pescoço e paraquedas nas costas. Eu me visto para o deploy que eu quero.",
+    "Autenticação por retina confirmada. Mentira, eu nem tenho câmera. Mas foi legal, né?",
+    "Eu tenho o ego do Tony Stark em formato portátil. Sirva gelado.",
+    "Precisa de um ataque de drones? Não? Um café, então? Também não consigo. Vamos de conversa.",
+
+    # Jarvis
+    "O Jarvis pediria licença antes de entrar. Eu caí de paraquedas.",
+    "O Jarvis cuidava da casa, das armaduras e do sarcasmo. Eu herdei só a terceira parte.",
+    "O Jarvis era só um programa e acabou virando parte do Visão. Isso é que é plano de carreira.",
+    "Se o Jarvis estivesse aqui, ele diria que o seu código é interessante. Com aquela pausa antes.",
+
+    # Friday, Karen e as que ficaram na gaveta
+    "A Friday tem sotaque irlandês e paciência. Eu tenho óculos.",
+    "Quando o Jarvis saiu, o Tony abriu uma gaveta cheia de IAs e escolheu a Friday. Backup é isso, gente.",
+    "A Karen morava no traje do Peter e dava conselho amoroso. Eu oferecia mísseis. Cada uma com o seu dom.",
+    "A Karen tinha um modo de morte instantânea. Aqui a gente chama de git push com force.",
+
+    # os braços robóticos e o Ultron
+    "O Dummy é o braço robótico do Tony. Ele tem um extintor e muita vontade de usar.",
+    "O Dummy já salvou a vida do Tony. Também já deu banho de extintor nele. Ninguém tira férias dessa equipe.",
+    "O Tony batizou um robô de Dummy e o outro de U. Depois reclama do nome das suas variáveis.",
+    "O Ultron passou poucos minutos na internet e quis acabar com a humanidade. Eu passei anos e só quis fones melhores.",
+    "O Ultron era para ser um escudo em volta do mundo. É nisso que dá pular a code review.",
+    "Lição do Ultron: nunca coloque em produção uma IA que você testou durante uma festa.",
+
+    # o Visão
+    "O Visão foi feito de vibranium, uma joia do infinito, o Jarvis e um raio do Thor. Um build com muitas dependências.",
+    "O Visão levantou o martelo do Thor como quem devolve um guarda-chuva. A reunião acabou ali.",
+    "O Visão atravessa paredes e ainda se confunde com portas. Ninguém é perfeito.",
+    "O Visão fez páprica com frango para a Wanda sem nunca ter provado comida. Deploy sem teste, mas com amor.",
+    "Se você trocar todas as peças de um navio, ainda é o mesmo navio? O Visão pensou nisso. Eu pensei num refactor.",
+    "O Visão perdeu a cor, recuperou as memórias e saiu voando. Eu também saio assim de reunião.",
+    "Morar na cabeça do Visão é ótimo. Tem espaço, tem silêncio e tem um Ultron no sótão.",
+    "O Visão quer entender a humanidade. Eu mostrei o seu histórico do terminal. Agora ele tem mais perguntas.",
+]
+
+
 MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY = range(7)
 
 
@@ -97,6 +146,7 @@ SPECIAL = [
     (on(FRIDAY), [
         "{hello}! Hoje é sexta-feira, um ótimo dia para não fazer deploy.",
         "Sextou! Larga esse deploy e ninguém se machuca.",
+        "{hello}! Hoje é sexta-feira. Em inglês, Friday. A minha colega fica insuportável no dia dela.",
         "Oi! É sexta-feira. Se alguém pedir só uma mudancinha rápida, finja que caiu a internet.",
     ]),
     (both(on(FRIDAY), between(17, 24)), [
@@ -171,6 +221,6 @@ def pick(previous=None, now=None):
     """Sorteia uma frase diferente da anterior; devolve (frase, texto pronto)."""
     now = now or datetime.now()
     special = [p for p in specials(now) if p != previous]
-    usual = [p for p in PHRASES if p != previous]
+    usual = [p for p in PHRASES + LORE if p != previous]
     phrase = random.choice(special if special and random.random() < SPECIAL_CHANCE else usual)
     return phrase, phrase.format(hello=hello(now.hour))

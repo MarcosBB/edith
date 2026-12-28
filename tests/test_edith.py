@@ -155,7 +155,8 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(engine.load(paths.HISTORY, None), [])
 
     def test_greeting_leaves_no_trace(self):
-        with mock.patch.object(engine.greetings, "PHRASES", ["{hello}!", "Oi!"]):
+        with mock.patch.object(engine.greetings, "PHRASES", ["{hello}!", "Oi!"]), \
+                mock.patch.object(engine.greetings, "LORE", []):
             first = self.ask("greet")
             seen = {self.engine.greeting}
             second = self.ask("greet")
@@ -263,6 +264,10 @@ class GreetingTest(unittest.TestCase):
             now = datetime(2027, 1, 1, 18) + timedelta(days=day)
             if now.weekday() != greetings.FRIDAY:
                 self.assertFalse(set(greetings.specials(now)) & set(lines), now)
+
+    def test_no_line_is_repeated(self):
+        lines = greetings.PHRASES + greetings.LORE + [p for _, phrases in greetings.SPECIAL for p in phrases]
+        self.assertEqual(len(lines), len(set(lines)))
 
     def test_every_special_line_has_its_moment(self):
         moments = (datetime(2026, 1, 1) + timedelta(hours=h) for h in range(24 * 365))

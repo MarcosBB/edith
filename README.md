@@ -59,7 +59,7 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 - A tela e os comandos conversam com ele por um socket local, que só o seu usuário acessa.
 - A voz é a Sandra, a feminina brasileira da Siri. Ela precisa do Xcode (ou das ferramentas de linha de comando) e deve ser baixada em Ajustes → Acessibilidade → Leitura e Fala → ⓘ de Voz do sistema → Voz → Siri → Voz 2. Sem ela, a Edith usa a Luciana, mais robótica.
 - As pronúncias dos termos em inglês ficam em `edith/pronuncias.txt` (`palavra=pronúncia`, uma por linha) e valem já na próxima fala.
-- Os cumprimentos do `c` ficam em `edith/greetings.py`: `PHRASES` vale sempre, e `SPECIAL` só em certos dias, horas ou datas (sexta-feira, madrugada, Natal...).
+- Os cumprimentos do `c` ficam em `edith/greetings.py`: `PHRASES` e `LORE` (universo Marvel) valem sempre, e `SPECIAL` só em certos dias, horas ou datas (sexta-feira, madrugada, Natal...).
 - A Edith e o comando `fala` do `claude-config` nunca tocam ao mesmo tempo.
 - As últimas 100 falas ficam em `~/.local/share/edith`, com texto e áudio. Mudo e pausa continuam valendo depois de reiniciar.
 
