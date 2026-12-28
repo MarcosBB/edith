@@ -11,8 +11,10 @@ SIRI_VOICE = SIRI_PREFIX + "Sandra"  # voz feminina brasileira da Siri, a mais n
 VOICE = "Luciana"  # usada enquanto a da Siri não estiver baixada
 BETTER = ("premium", "aprimorada", "enhanced")  # versões melhores, se forem baixadas nos Ajustes
 WORDS = Path(__file__).with_name("pronuncias.txt")
+PAUSE = 0.45  # silêncio entre frases, em segundos
+SIRI_SCRIPT = Path(__file__).with_name("siri.swift")
 
-installed, recheck = set(), {}  # o que já se sabe das vozes da Siri
+retry_at = {}  # voz da Siri que falhou -> quando tentar de novo
 
 
 def load_words():
@@ -32,7 +34,7 @@ def pronounce(text, words):
 
 def add_pauses(text):
     """Silêncio depois de cada frase; sem isso o `say` emenda uma na outra."""
-    text = re.sub(r"(?<=[.!?:;])\s+", " [[slnc 450]] ", text.strip())
+    text = re.sub(r"(?<=[.!?:;])\s+", f" [[slnc {int(PAUSE * 1000)}]] ", text.strip())
     return re.sub(r"(?<=,)\s+", " [[slnc 150]] ", text)
 
 
@@ -49,40 +51,49 @@ def choose_voice(listing, wanted):
     return next(iter(better or found), None)
 
 
-def render(voice):
-    """Áudio de uma palavra curta, só para comparar vozes; não toca nada."""
-    with tempfile.TemporaryDirectory(prefix="edith-voz-") as folder:
-        path = Path(folder) / "voz.wav"
-        subprocess.run(
-            ["say", "-v", voice, "-o", str(path), "--data-format=LEI16@22050", "oi"],
-            capture_output=True, timeout=20,
-        )
-        return path.read_bytes() if path.exists() else b""
+def sentences(text):
+    """Uma frase por linha, para as vozes da Siri, que não entendem os comandos [[...]] do `say`."""
+    text = re.sub(r"\[\[.*?\]\]", " ", text)
+    parts = (" ".join(part.split()) for part in re.split(r"(?<=[.!?:;])\s+|\n+", text))
+    return [pronounce(part, load_words()) for part in parts if re.search(r"\w", part)]
 
 
-def siri_installed(voice):
-    """O `say` não lista as vozes da Siri e, sem a voz, usa outra calado.
-
-    Por isso a comparação com um nome que não existe: áudio igual quer dizer voz ausente.
-    """
-    if voice in installed:
-        return True
-    if time.monotonic() < recheck.get(voice, 0):
+def record_siri(voice, text, path, lead):
+    """Grava com uma voz da Siri; False se ela não estiver no Mac ou não der para usar."""
+    if time.monotonic() < retry_at.get(voice, 0):
         return False
-    if render(voice) != render(SIRI_PREFIX + "Inexistente"):
-        installed.add(voice)
+    try:
+        # sem as ferramentas da Apple, chamar o `swift` abriria um pedido de instalação
+        subprocess.run(["xcode-select", "-p"], check=True, capture_output=True, timeout=5)
+        with tempfile.TemporaryDirectory(prefix="edith-voz-") as folder:
+            raw = Path(folder) / "voz.caf"
+            subprocess.run(
+                ["swift", str(SIRI_SCRIPT), voice, str(raw), str(lead), str(PAUSE)],
+                input="\n".join(sentences(text)).encode(), check=True, capture_output=True, timeout=60,
+            )
+            subprocess.run(
+                ["afconvert", "-f", "WAVE", "-d", "LEI16@22050", "-c", "1", str(raw), str(path)],
+                check=True, capture_output=True, timeout=60,
+            )
         return True
-    recheck[voice] = time.monotonic() + 60  # pode ser baixada com o motor ligado
-    return False
+    except (OSError, subprocess.SubprocessError) as error:
+        detail = (getattr(error, "stderr", None) or b"").decode(errors="replace").strip()
+        print(f"sem a voz {voice}, uso a {VOICE}: {detail or error}", flush=True)
+        retry_at[voice] = time.monotonic() + 60  # a voz pode ser baixada com o motor ligado
+        return False
 
 
-def voice_options():
-    """Argumentos de voz do `say`: EDITH_VOZ, senão a Sandra da Siri, senão a Luciana."""
+def record(text, path, lead):
+    """Grava em WAV com EDITH_VOZ, senão a Sandra da Siri, senão a Luciana, senão a voz do Mac."""
+    script = f"[[slnc {int(lead * 1000)}]] {prepare(text)}"
     wanted = os.environ.get("EDITH_VOZ") or SIRI_VOICE
     if wanted.startswith(SIRI_PREFIX):
-        if siri_installed(wanted):
-            return ["-v", wanted]
+        if record_siri(wanted, text, path, lead):
+            return
         wanted = VOICE
     listing = subprocess.run(["say", "-v", "?"], capture_output=True, text=True).stdout
     voice = choose_voice(listing, wanted)
-    return ["-v", voice] if voice else []
+    subprocess.run(
+        ["say", *(["-v", voice] if voice else []), "-o", str(path), "--data-format=LEI16@22050", "-f", "-"],
+        input=script.encode(), check=True, capture_output=True, timeout=300,
+    )

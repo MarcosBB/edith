@@ -1,4 +1,4 @@
-"""Síntese com o `say` e reprodução com o `afplay`."""
+"""Gravação das falas e reprodução com o `afplay`."""
 import array
 import fcntl
 import os
@@ -17,12 +17,8 @@ STEP = 0.05  # tamanho de cada passo da curva de volume, em segundos
 def synthesize(text, path):
     """Grava o texto em WAV. O arquivo só aparece em `path` quando está completo."""
     partial = path.with_name(f"parcial-{path.name}")
-    script = f"[[slnc {int(LEAD * 1000)}]] {speech.prepare(text)}"
     try:
-        subprocess.run(
-            ["say", *speech.voice_options(), "-o", str(partial), "--data-format=LEI16@22050", "-f", "-"],
-            input=script.encode(), check=True, capture_output=True, timeout=300,
-        )
+        speech.record(text, partial, LEAD)
         duration, _ = analyze(partial)
         if duration <= 0:
             raise RuntimeError("o say não gerou áudio")

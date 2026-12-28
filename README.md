@@ -6,7 +6,7 @@ Projeto pessoal de fã, inspirado na bonequinha da agente Edith da série Vision
 
 ## Instalar
 
-Precisa de macOS e Python 3. Não tem dependências.
+Precisa de macOS e Python 3, sem outras dependências. O Xcode é opcional: só a voz da Siri usa.
 
 ```bash
 ./install.sh
@@ -57,7 +57,7 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 
 - Um motor em segundo plano (`edith/engine.py`) cuida da fila, do som e do histórico. Ele liga sozinho no primeiro pedido e se encerra com o `q` da tela, com `edith desliga` ou após 15 minutos sem uso.
 - A tela e os comandos conversam com ele por um socket local, que só o seu usuário acessa.
-- A voz é a Sandra, a feminina brasileira da Siri. Ela precisa ser baixada nos Ajustes do macOS (Acessibilidade, vozes de Português do Brasil, Siri). Enquanto não estiver no Mac, a Edith usa a Luciana, mais robótica.
+- A voz é a Sandra, a feminina brasileira da Siri. Ela precisa do Xcode (ou das ferramentas de linha de comando) e deve ser baixada em Ajustes → Acessibilidade → Leitura e Fala → ⓘ de Voz do sistema → Voz → Siri → Voz 2. Sem ela, a Edith usa a Luciana, mais robótica.
 - As pronúncias dos termos em inglês ficam em `edith/pronuncias.txt` (`palavra=pronúncia`, uma por linha) e valem já na próxima fala.
 - A Edith e o comando `fala` do `claude-config` nunca tocam ao mesmo tempo.
 - As últimas 100 falas ficam em `~/.local/share/edith`, com texto e áudio. Mudo e pausa continuam valendo depois de reiniciar.

@@ -221,6 +221,11 @@ class SpeechTest(unittest.TestCase):
         self.assertGreater(len(speech.load_words()), 150)
         self.assertEqual(speech.prepare("O deploy acabou. Fim"), "O deplói acabou. [[slnc 450]] Fim")
 
+    def test_siri_gets_clean_sentences(self):
+        self.assertEqual(
+            speech.sentences("Oi, tudo bem? [[slnc 900]] O deploy acabou.\n\nFim ..."),
+            ["Oi, tudo bem?", "O deplói acabou.", "Fim ..."])
+
     def test_voice_prefers_best_quality(self):
         basic = "Eddy (Português (Brasil)) pt_BR    # Olá\nLuciana (Português (Brasil)) pt_BR    # Olá\n"
         self.assertEqual(speech.choose_voice(basic, "Luciana"), "Luciana (Português (Brasil))")
@@ -228,17 +233,24 @@ class SpeechTest(unittest.TestCase):
             speech.choose_voice(basic + "Luciana (Premium) pt_BR    # Olá", "Luciana"), "Luciana (Premium)")
         self.assertIsNone(speech.choose_voice(basic, "Samantha"))
 
-    def test_siri_voice_is_used_only_when_installed(self):
-        siri, fake = speech.SIRI_VOICE, speech.SIRI_PREFIX + "Inexistente"
-        sounds = {siri: b"outra", fake: b"outra"}
-        with mock.patch.object(speech, "render", sounds.get), \
-                mock.patch.object(speech, "installed", set()), mock.patch.object(speech, "recheck", {}):
-            self.assertFalse(speech.siri_installed(siri))
-            sounds[siri] = b"sandra"
-            self.assertFalse(speech.siri_installed(siri))  # ainda dentro do intervalo
-            speech.recheck.clear()
-            self.assertTrue(speech.siri_installed(siri))
-            self.assertEqual(speech.voice_options(), ["-v", siri])
+    def test_falls_back_to_luciana_and_tries_siri_again_later(self):
+        calls = []
+
+        def run(command, **_):
+            calls.append(command[0])
+            if command[0] == "swift":
+                raise speech.subprocess.CalledProcessError(1, command, stderr=b"sem voz")
+            return mock.Mock(stdout="Luciana (Portugu\u00eas (Brasil)) pt_BR    # Ol\u00e1")
+
+        with mock.patch.object(speech.subprocess, "run", run), mock.patch("builtins.print"), \
+                mock.patch.object(speech, "retry_at", {}), mock.patch.dict(os.environ, EDITH_VOZ=""):
+            speech.record("oi", Path("/tmp/x.wav"), 0.6)
+            self.assertEqual(calls, ["xcode-select", "swift", "say", "say"])
+            speech.record("oi", Path("/tmp/x.wav"), 0.6)
+            self.assertEqual(calls.count("swift"), 1)  # ainda dentro do intervalo
+            speech.retry_at.clear()
+            speech.record("oi", Path("/tmp/x.wav"), 0.6)
+            self.assertEqual(calls.count("swift"), 2)
 
 
 class ScreenTest(unittest.TestCase):
