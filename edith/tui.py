@@ -35,18 +35,18 @@ def ease(t):
 
 def home(canvas):
     """Posição da Edith na tela principal, em pixels."""
-    return 3, canvas.height * 2 - 6 - sprites.HEIGHT
+    return 4, canvas.height * 2 - 6 - sprites.HEIGHT
 
 
 def draw_intro(canvas, t):
     center = canvas.width // 2
-    left, floor_y = center - sprites.WIDTH // 2, home(canvas)[1]
+    left, floor_y = center - sprites.CENTER, home(canvas)[1]
     floor = floor_y + sprites.HEIGHT
     if t < LAND:
         sway = round(5 * math.sin(t * 2.6) * (1 - t / LAND))
         y = round(-sprites.HEIGHT - 6 + (floor_y + sprites.HEIGHT + 6) * ease(t / LAND))
         x = left + sway
-        sprites.parachute(canvas, center + sway, y - 26, ((x + 3, y + 13), (x + 24, y + 13)))
+        sprites.parachute(canvas, center + sway, y - 26, ((x + 3, y + 9), (x + 22, y + 9)))
         sprites.edith(canvas, x, y, arm="chute")
     elif t < REVEAL:
         sprites.edith(canvas, left, floor_y)
@@ -57,7 +57,7 @@ def draw_intro(canvas, t):
             part = 1 - ease((t - COVER) / (REVEAL - COVER))
             sprites.cloth(canvas, center, floor + 4, round(70 + 30 * (1 - part)), round(52 * part))
     elif t < HELLO:
-        sprites.edith(canvas, left, floor_y, arm="wave", swing=int(t * 4) % 2 * 2)
+        sprites.edith(canvas, left, floor_y, arm="wave", wide=int(t * 3) % 2 == 1)
         if floor_y >= 20 and canvas.width >= 96:
             lines, y, middle = ["HELLO. VISION SENT ME.", "I'M EDITH!"], floor_y - 19, center
         else:
@@ -94,7 +94,7 @@ def draw_wave(canvas, x, y, width, current):
 
 def draw_bubble(canvas, state, x, y, width, height):
     canvas.box(x, y, width, height, WHITE, DARK)
-    tip = max(y * 2 + 5, min((y + height) * 2 - 6, home(canvas)[1] + 15))  # altura da boca
+    tip = max(y * 2 + 5, min((y + height) * 2 - 6, home(canvas)[1] + 13))  # altura da boca
     for i in range(3):  # ponta do balão virada para ela
         for dy in range(-2 + i, 3 - i):
             edge = abs(dy) == 2 - i
@@ -185,7 +185,7 @@ def draw_main(canvas, state, selected, notice, now):
     sprites.edith(
         canvas, x, y,
         arm="wave" if talking and int(now / 1.6) % 2 else "down",
-        swing=int(now * 3) % 2,
+        wide=int(now * 3) % 2 == 1,
         mouth=current["level"] if talking else 0,
         blink=state["paused"] or now % 4.2 < 0.15, muted=state["muted"],
     )

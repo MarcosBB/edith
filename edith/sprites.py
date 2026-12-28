@@ -2,99 +2,117 @@
 import math
 
 PALETTE = {
-    "K": (58, 28, 104),    # contorno
-    "H": (201, 108, 138),  # cabelo
-    "h": (226, 142, 164),  # brilho do cabelo
-    "T": (47, 200, 214),   # faixa
-    "W": (255, 240, 246),  # pele
-    "w": (240, 200, 216),  # sombra da pele
-    "L": (190, 238, 250),  # lente
-    "S": (38, 188, 204),   # macacão
-    "s": (24, 146, 172),   # sombra do macacão
-    "R": (232, 62, 110),   # fita do mudo
+    "K": (52, 28, 112),    # contorno
+    "k": (112, 50, 146),   # contorno do cabelo e do rosto
+    "H": (228, 168, 198),  # cabelo
+    "B": (238, 138, 190),  # coque
+    "T": (82, 222, 240),   # faixa
+    "W": (255, 252, 255),  # pele
+    "L": (208, 246, 252),  # lente
+    "S": (72, 220, 236),   # macacão
+    "R": (232, 62, 110),   # boca aberta e fita do mudo
+    "m": (168, 146, 200),  # canto do sorriso, meio pixel na série
     "C": (255, 247, 234),  # paraquedas
     "c": (236, 214, 226),  # dobras do paraquedas
 }
 
+# Pixels medidos nas imagens da série; os braços ficam à parte para poder animar.
 HEAD = """
-.....KKKK...................
-....KHhhHK..................
-...KHhHHHHKKKKKK............
-...KHHHHHKTTHHHHKK..........
-...KHHHHKTTHhhHHHHK.........
-....KHHKTTHhHHHHHHHK........
-.....KKTTHHHHHHHHHHHK.......
-.....KHTHHHHWWWHHHHHK.......
-.....KHHHHWWWWWWWHHHHK......
-.....KHHKKKKKWKKKKKHHK......
-.....KHHKLLLKKKLLLKHK.......
-......KHKLKLKWKLKLKHK.......
-......KHKLLLKWKLLLKK........
-.......KWKKKWWWKKKWK........
-.......KWWWWWWWWWWWK........
-.......KWWWWWWWWWWWK........
-........KWWWWWWWWWK.........
-.........KKKWWWKKK..........
+....kkk...............
+...kBBBk..............
+..kBBBBBkkkkkkkk......
+.kBBBBBKTTKHHHHHk.....
+.kBBBBKTTKHHHHHHHk....
+.kBBBKTTKHHHHHHHHHk...
+..kBKTTKHHHHkkkHHHHk..
+...kKTKHHHHkWWWkHHHHk.
+....KKHHHHKKKKWKKKKHHk
+....KHHHHKLLLLKLLLLKk.
+....KHHHkLLKLLKLKLLLK.
+.....kHHkLLLLKWKLLLK..
+......kHHkKKKWWWKKK...
+......kHHkWWWWWWWk....
+.......kkkWWWWWWk.....
 """
 
 BODY = """
-.........KSSWWWSSK..........
-.......KKSSSKWKSSSKK........
-......KSSSSSSKSSSSSSK.......
-......KSSSSSSKSSSSSSK.......
-........KSSSSKSSSsK.........
-........KSSSSKSSSsK.........
-........KSSSSKSSSsK.........
-........KSSSSKSSSsK.........
-........KKKKKKKKKKK.........
-........KSSSSSSSSsK.........
-........KSSSSKSSSsK.........
-........KSSSK.KSSsK.........
-........KSSSK.KSSsK.........
-........KSSSK.KSSsK.........
-........KSSSK.KSSsK.........
-.......KKKKKK.KKKKKK........
-.......KKKKKK.KKKKKK........
+..........kkkkkk....
+........KKSKWWKSKK..
+........SSSKWWKSSS..
+........KSSSKKSSSK..
+........KSSSKSSSSK..
+........KSSSKSSSSK..
+........KSSSKSSSSK..
+........KSSSKSSSSK..
+........KKSSKSSSKK..
+........KSSKKKKSSK..
+........KSSSSSSSSK..
+........KSSSSSSSSK..
+........KSSSSSSSSK..
+........KSSSSSSSSK..
+........KSSKKKKSSK..
+........KSSK..KSSK..
+........KSSK..KSSK..
+........KSSK..KSSK..
+........KSSK..KSSK..
+........KKKK..KKKK..
+.......KSSSK..KSSSK.
+.......KKKKK..KKKKK.
 """
 
 ARM_HIP = """
-.....KSSS
-....KSSSK
-...KSSSK.
-..KSSSK..
-..KSSsKKK
-...KSSWWK
-....KKWWK
-.......KK
+...KKKK
+..KSSSS
+.KSSKK
+KSSK.K
+KSK..K
+KSSK.K
+.KSKKK
+..KWWK
+...KWK
+....KK
 """
 
 ARM_DOWN = """
+KKKK..
+SSSSK.
+SKSSSK
+SKKSSK
+SKKSSK
+SKKSSK
+SKKSSK
+KKKWWK
+SKKWWK
+SK.KK.
+"""
+
+# Os dois quadros do aceno: mão perto do rosto e braço aberto
+ARM_NEAR = """
+.....KK.
+....KWWK
+....KWWK
+.....KSK
+....KSSK
+...KSSK.
+KKKSSK..
 SSSSK...
-KSSSK...
-.KSSSK..
-..KSSK..
-..KSSK..
-..KSsK..
-..KWWK..
-..KWWK..
-...KK...
+SSKK....
 """
 
-ARM_UP = """
-.....KKK..
-....KWWWK.
-....KWWWK.
-....KSKK..
-...KSSSK..
-..KSSSK...
-.KSSSK....
+ARM_WIDE = """
+..........
+.......KK.
+......KWWK
+.....KSWWK
+....KSSKK.
+...KSSK...
+KKKSSK....
 SSSSK.....
-SSSK......
-SKK.......
+SSKK......
 """
 
-WIDTH, HEAD_HEIGHT = 28, 18
-HEIGHT = HEAD_HEIGHT + 17
+WIDTH, HEIGHT = 26, 37
+CENTER = 12  # coluna do meio do corpo
 
 
 def rows(art):
@@ -108,38 +126,33 @@ def stamp(canvas, art, x, y, mirror=False):
                 canvas.pixel(x + dx, y + dy, PALETTE[key])
 
 
-def edith(canvas, x, y, arm="down", mouth=0.0, blink=False, muted=False, swing=0):
+def edith(canvas, x, y, arm="down", mouth=0.0, blink=False, muted=False, wide=False):
     """Desenha a Edith. `arm`: down, wave ou chute; `mouth`: abertura de 0 a 1."""
-    body = y + HEAD_HEIGHT
     stamp(canvas, HEAD, x, y)
-    stamp(canvas, BODY, x, body)
+    stamp(canvas, BODY, x, y + 15)
     if arm == "chute":
-        stamp(canvas, ARM_UP, x - 1, body - 5, mirror=True)
+        stamp(canvas, ARM_NEAR, x + 2, y + 10, mirror=True)
     else:
-        stamp(canvas, ARM_HIP, x, body + 2)
+        stamp(canvas, ARM_HIP, x + 3, y + 16)
     if arm == "down":
-        stamp(canvas, ARM_DOWN, x + 18, body + 2)
+        stamp(canvas, ARM_DOWN, x + 16, y + 16)
     else:
-        lines = rows(ARM_UP)
-        stamp(canvas, "\n".join(lines[:4]), x + 18 + swing, body - 5)
-        stamp(canvas, "\n".join(lines[4:]), x + 18, body - 1)
+        stamp(canvas, ARM_WIDE if wide else ARM_NEAR, x + 16, y + 10)
     if blink:
-        for left in (9, 15):
-            for dx in range(3):
-                for dy in range(10, 13):
-                    canvas.pixel(x + left + dx, y + dy, PALETTE["K" if dy == 11 else "L"])
-    draw_mouth(canvas, x + 11, y + 14, mouth, muted)
+        for left in (10, 15):
+            stamp(canvas, "LLL\nKKK", x + left, y + 9)
+    draw_mouth(canvas, x + 11, y + 12, mouth, muted)
 
 
 def draw_mouth(canvas, x, y, opening, muted):
     if muted:
-        art = "RRRRR\nRRRRR"
+        art = ".......\nRRRRR\nRRRRR"
     elif opening < 0.18:
-        art = "K...K\n.KKK."
+        art = "....m\n..KK."
     elif opening < 0.55:
-        art = "KKKKK\n.KRK."
+        art = "....m\n.KKK.\n.KRK."
     else:
-        art = "KKKKK\nKRRRK\n.KKK."
+        art = "....m\nKKKK.\nKRRK."
     stamp(canvas, art, x, y)
 
 
