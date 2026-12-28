@@ -171,9 +171,9 @@ def draw_footer(canvas, state, notice):
     canvas.text(canvas.width - len(sound) - 2, y, sound, RED if state["muted"] else CYAN, PANEL)
     x = 2
     for key, name in (
-        ("espaço", "continuar" if state["paused"] else "pausar"),
-        ("m", "ligar som" if state["muted"] else "mudo"), ("↑↓", "escolher"),
-        ("enter", "tocar"), ("s", "pular"), ("x", "limpar"), ("q", "sair"),
+        ("espaço", "voltar" if state["paused"] else "pausar"),
+        ("m", "som" if state["muted"] else "mudo"), ("↑↓", "lista"),
+        ("enter", "tocar"), ("c", "oi"), ("s", "pular"), ("x", "limpar"), ("q", "sair"),
     ):
         canvas.text(x, y + 1, key, CYAN, PANEL)
         canvas.text(x + len(key) + 1, y + 1, name, WHITE, PANEL)
@@ -257,6 +257,8 @@ class Screen:
             self.ask("pause")
         elif key == "m":
             self.ask("mute")
+        elif key == "c":
+            self.ask("greet")
         elif key == "s":
             self.ask("skip")
         elif key == "x":

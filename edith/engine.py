@@ -7,7 +7,7 @@ import threading
 import time
 import uuid
 
-from . import audio, paths
+from . import audio, greetings, paths
 
 KEEP = 100  # quantas falas ficam guardadas
 IDLE_EXIT = 15 * 60  # sem nada para fazer e ninguém olhando, o motor se encerra
@@ -42,12 +42,13 @@ class Engine:
         settings = load(paths.SETTINGS, {})
         self.muted = bool(settings.get("muted"))
         self.paused = bool(settings.get("paused"))
-        self.queue = []  # cada pedido: {"ticket", "id", "text", "who", "at", "replay"}
+        self.queue = []  # cada pedido: {"ticket", "id", "text", "who", "at", "replay", "keep"}
         self.current = None
         self.position = 0.0
         self.duration = 0.0
         self.levels = []
         self.skipping = False
+        self.greeting = None  # último cumprimento, para não repetir
         self.running = True
         self.touched = time.monotonic()
         self.finished = {}  # ticket -> "ok", "pulada" ou mensagem de erro
@@ -75,6 +76,12 @@ class Engine:
         }
         return self.enqueue(item, replay=False)
 
+    def do_greet(self, request):
+        """Um cumprimento para testar a voz; não entra no histórico."""
+        self.greeting, text = greetings.pick(self.greeting)
+        item = {"id": uuid.uuid4().hex[:8], "text": text, "who": "edith", "at": time.time()}
+        return self.enqueue(item, replay=False, keep=False)
+
     def do_replay(self, request):
         if not self.history:
             return {"error": "ainda não há falas guardadas"}
@@ -90,9 +97,9 @@ class Engine:
                 return {"error": f"não achei a fala {wanted}"}
         return self.enqueue(item, replay=True)
 
-    def enqueue(self, item, replay):
+    def enqueue(self, item, replay, keep=True):
         ticket = uuid.uuid4().hex
-        self.queue.append({**item, "ticket": ticket, "replay": replay})
+        self.queue.append({**item, "ticket": ticket, "replay": replay, "keep": keep})
         return {"id": item["id"], "ticket": ticket, "muted": self.muted, "paused": self.paused}
 
     def do_mute(self, request):
@@ -187,6 +194,8 @@ class Engine:
                 result = f"erro: {error}"
             with self.changed:
                 self.speaker.silence()
+                if not item["keep"]:
+                    (paths.AUDIO / f"{item['id']}.wav").unlink(missing_ok=True)
                 self.current = None
                 self.skipping = False
                 self.touched = time.monotonic()
@@ -197,8 +206,9 @@ class Engine:
         path = paths.AUDIO / f"{item['id']}.wav"
         if not item["replay"]:
             self.synthesize(item["text"], path)
-            with self.changed:
-                self.remember(item)
+            if item["keep"]:
+                with self.changed:
+                    self.remember(item)
         duration, levels = audio.analyze(path)
         with self.changed:
             self.duration, self.levels = duration, levels

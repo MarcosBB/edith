@@ -153,6 +153,19 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.ask("forget")["forgotten"], 1)
         self.assertEqual(engine.load(paths.HISTORY, None), [])
 
+    def test_greeting_leaves_no_trace(self):
+        with mock.patch.object(engine.greetings, "PHRASES", ["{hello}!", "Oi!"]):
+            first = self.ask("greet")
+            seen = {self.engine.greeting}
+            second = self.ask("greet")
+            seen.add(self.engine.greeting)
+        self.assertEqual(len(seen), 2)
+        self.until(lambda: self.result(second))
+        self.assertEqual(self.result(first), "ok")
+        self.assertEqual(len(self.speaker.starts), 2)
+        self.assertEqual(self.ask("status")["history"], [])
+        self.assertEqual(list(paths.AUDIO.iterdir()), [])
+
     def test_failure_does_not_stop_the_queue(self):
         good = self.engine.synthesize
         self.engine.synthesize = mock.Mock(side_effect=RuntimeError("quebrou"))
@@ -249,6 +262,14 @@ class ScreenTest(unittest.TestCase):
         self.assertEqual(asked, ["clear"])
         screen.press("x")
         self.assertEqual(asked, ["clear", "forget"])
+
+    def test_footer_fits_the_smallest_screen(self):
+        for paused in (False, True):
+            for muted in (False, True):
+                screen = tui.Screen(False)
+                screen.state = {**tui.EMPTY, "paused": paused, "muted": muted}
+                keys = "".join(c[0] for c in screen.frame((tui.MIN_WIDTH, tui.MIN_HEIGHT), 1, 1).cells[-1])
+                self.assertIn("q sair", keys)
 
     def test_render_only_sends_changes(self):
         first, second = Canvas(20, 5), Canvas(20, 5)

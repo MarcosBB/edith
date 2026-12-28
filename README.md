@@ -24,6 +24,7 @@ edith
 | `m` | mudo: as falas seguem em texto, sem som |
 | `↑` `↓` | escolhe uma fala anterior |
 | `enter` | toca de novo a fala escolhida |
+| `c` | ela te cumprimenta, para testar a voz (não fica no histórico) |
 | `s` | pula a fala atual |
 | `x` | para a fala atual e esvazia a fila; sem nada tocando, apaga as falas anteriores (pede um segundo `x`) |
 | `q` | fecha a tela e desliga o motor na hora, mesmo no meio de uma fala |
@@ -43,6 +44,7 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 | `edith fala --esperar "texto"` | só volta quando a fala acabar |
 | `edith fala --de ci "texto"` | diz quem pediu (padrão: `claude`) |
 | `echo "texto" \| edith fala` | lê da entrada padrão |
+| `edith oi` | ela te cumprimenta, para testar a voz (não fica no histórico) |
 | `edith historico` | lista as falas guardadas |
 | `edith replay` | toca a última; `2` é a penúltima; também aceita o id |
 | `edith mudo` / `edith som` | tira e volta o som |

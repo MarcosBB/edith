@@ -25,6 +25,8 @@ def build_parser():
     replay.add_argument("--esperar", action="store_true", help="só volta quando a fala acabar")
 
     sub.add_parser("limpa", help="pula a atual e esvazia a fila")
+    greet = sub.add_parser("oi", help="ela te cumprimenta, para testar a voz; não fica no histórico")
+    greet.add_argument("--esperar", action="store_true", help="só volta quando a fala acabar")
     history = sub.add_parser("historico", help="lista as falas guardadas")
     history.add_argument("-n", type=int, default=10, help="quantas mostrar (padrão: 10)")
 
@@ -72,6 +74,8 @@ def run(args):
     if command == "fala":
         text = args.text if args.text is not None else sys.stdin.read()
         requested(client, client.ask("say", text=text, who=args.de), args.esperar)
+    elif command == "oi":
+        requested(client, client.ask("greet"), args.esperar)
     elif command == "replay":
         # ids têm 8 caracteres; número curto é posição de trás para a frente
         short = args.which.isdigit() and len(args.which) < 8
