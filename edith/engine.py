@@ -48,7 +48,7 @@ class Engine:
         self.duration = 0.0
         self.levels = []
         self.skipping = False
-        self.greeting = None  # último cumprimento, para não repetir
+        self.greetings = load(paths.GREETINGS, {})  # cumprimentos que já saíram, para não repetir
         self.running = True
         self.touched = time.monotonic()
         self.finished = {}  # ticket -> "ok", "pulada" ou mensagem de erro
@@ -78,7 +78,8 @@ class Engine:
 
     def do_greet(self, request):
         """Um cumprimento para testar a voz; não entra no histórico."""
-        self.greeting, text = greetings.pick(self.greeting)
+        text = greetings.pick(self.greetings)
+        save(paths.GREETINGS, self.greetings)
         item = {"id": uuid.uuid4().hex[:8], "text": text, "who": "edith", "at": time.time()}
         return self.enqueue(item, replay=False, keep=False)
 

@@ -6,6 +6,7 @@ HOME = Path(os.environ.get("EDITH_HOME") or Path.home() / ".local/share/edith")
 AUDIO = HOME / "audios"
 HISTORY = HOME / "historico.json"
 SETTINGS = HOME / "estado.json"
+GREETINGS = HOME / "cumprimentos.json"
 SOCKET = HOME / "edith.sock"
 LOCK = HOME / "motor.lock"
 LOG = HOME / "motor.log"

@@ -5,7 +5,7 @@ PHRASES e LORE valem sempre; SPECIAL só vale quando a condição bate com o dia
 import random
 from datetime import datetime, timedelta
 
-SPECIAL_CHANCE = 0.5  # havendo falas do momento, metade das vezes sai uma delas
+SPECIAL_CHANCE = 0.4  # chance de sair uma fala do momento, enquanto houver alguma inédita no dia
 
 PHRASES = [
     "{hello}! Eu sou a Edith. Está me ouvindo bem?",
@@ -217,10 +217,27 @@ def specials(now):
     return [phrase for matches, phrases in SPECIAL if matches(now) for phrase in phrases]
 
 
-def pick(previous=None, now=None):
-    """Sorteia uma frase diferente da anterior; devolve (frase, texto pronto)."""
+def pick(heard, now=None):
+    """Sorteia como num baralho: cada frase só volta depois de todas as outras.
+
+    `heard` guarda o que já saiu e é atualizado aqui. As falas do momento saem uma vez por dia.
+    """
     now = now or datetime.now()
-    special = [p for p in specials(now) if p != previous]
-    usual = [p for p in PHRASES + LORE if p != previous]
-    phrase = random.choice(special if special and random.random() < SPECIAL_CHANCE else usual)
-    return phrase, phrase.format(hello=hello(now.hour))
+    today = now.date().isoformat()
+    if heard.get("day") != today:
+        heard["day"], heard["special"] = today, []
+    said = heard.setdefault("usual", [])
+
+    special = [p for p in specials(now) if p not in heard["special"]]
+    if special and random.random() < SPECIAL_CHANCE:
+        phrase = random.choice(special)
+        heard["special"].append(phrase)
+    else:
+        everything = PHRASES + LORE
+        usual = [p for p in everything if p not in said]
+        if not usual:  # acabou o baralho: embaralha de novo, menos as que acabaram de sair
+            said[:] = said[-(len(everything) // 4 or 1):]
+            usual = [p for p in everything if p not in said] or everything
+        phrase = random.choice(usual)
+        said.append(phrase)
+    return phrase.format(hello=hello(now.hour))

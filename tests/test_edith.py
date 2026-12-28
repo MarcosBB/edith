@@ -50,7 +50,7 @@ class FakeSpeaker:
 class EngineTest(unittest.TestCase):
     def setUp(self):
         paths.prepare()
-        for file in (paths.HISTORY, paths.SETTINGS, *paths.AUDIO.iterdir()):
+        for file in (paths.HISTORY, paths.SETTINGS, paths.GREETINGS, *paths.AUDIO.iterdir()):
             file.unlink(missing_ok=True)
         self.start()
 
@@ -156,15 +156,16 @@ class EngineTest(unittest.TestCase):
 
     def test_greeting_leaves_no_trace(self):
         with mock.patch.object(engine.greetings, "PHRASES", ["{hello}!", "Oi!"]), \
-                mock.patch.object(engine.greetings, "LORE", []):
+                mock.patch.object(engine.greetings, "LORE", []), \
+                mock.patch.object(engine.greetings, "SPECIAL", []):
             first = self.ask("greet")
-            seen = {self.engine.greeting}
+            self.until(lambda: self.result(first))
+            self.stop()
+            self.start()  # o motor novo lembra o que já saiu
             second = self.ask("greet")
-            seen.add(self.engine.greeting)
-        self.assertEqual(len(seen), 2)
+            self.assertEqual(len(set(self.engine.greetings["usual"])), 2)
         self.until(lambda: self.result(second))
-        self.assertEqual(self.result(first), "ok")
-        self.assertEqual(len(self.speaker.starts), 2)
+        self.assertEqual(len(self.speaker.starts), 1)
         self.assertEqual(self.ask("status")["history"], [])
         self.assertEqual(list(paths.AUDIO.iterdir()), [])
 
@@ -285,13 +286,25 @@ class GreetingTest(unittest.TestCase):
         self.assertTrue(says("último dia do mês", 2028, 2, 29, 10))
         self.assertTrue(says("treze", 2026, 11, 13, 10))
 
-    def test_pick_never_repeats_and_fills_the_greeting(self):
-        previous = None
-        for hour in list(range(24)) * 20:
-            phrase, text = greetings.pick(previous, datetime(2027, 3, 5, hour))
-            self.assertNotEqual(phrase, previous)
-            self.assertNotIn("{", text)
-            previous = phrase
+    def test_pick_goes_through_every_line_before_repeating(self):
+        now, heard, usual = datetime(2027, 3, 5, 18), {}, greetings.PHRASES + greetings.LORE
+        special = greetings.specials(now)
+        self.assertTrue(special)
+        texts = [greetings.pick(heard, now) for _ in range(len(usual) + len(special))]
+        self.assertEqual(len(set(texts)), len(texts))
+        self.assertFalse([t for t in texts if "{" in t])
+        for _ in range(500):  # nas voltas seguintes, as recentes demoram a voltar
+            text = greetings.pick(heard, now)
+            self.assertNotIn(text, texts[-10:])
+            texts.append(text)
+
+    def test_special_lines_return_the_next_day(self):
+        heard = {}
+        with mock.patch.object(greetings, "SPECIAL_CHANCE", 1):
+            for day in (5, 12):
+                now = datetime(2027, 3, day, 18)
+                said = {greetings.pick(heard, now) for _ in greetings.specials(now)}
+                self.assertEqual(said, {p.format(hello="Boa noite") for p in greetings.specials(now)})
 
 
 class ScreenTest(unittest.TestCase):
