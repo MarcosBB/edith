@@ -1,0 +1,214 @@
+"""Testes sem som: o alto-falante é falso e a síntese grava um WAV simples."""
+import os
+import tempfile
+import threading
+import time
+import unittest
+import wave
+from pathlib import Path
+from unittest import mock
+
+os.environ["EDITH_HOME"] = tempfile.mkdtemp(prefix="edith-teste-", dir="/tmp")
+
+from edith import audio, engine, paths, tui  # noqa: E402
+from edith.canvas import Canvas, background, clean  # noqa: E402
+
+
+def write_wav(path, seconds=0.5):
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(8000)
+        out.writeframes(b"\x00\x10" * int(8000 * seconds))
+
+
+class FakeSpeaker:
+    """Finge tocar: guarda de que ponto cada reprodução começou."""
+
+    def __init__(self):
+        self.starts, self.process, self.until = [], None, 0
+
+    def acquire(self):
+        return True
+
+    def play(self, path, offset):
+        self.starts.append((path.stem, offset))
+        self.process = mock.Mock(returncode=0)
+        self.until = time.monotonic() + audio.analyze(path)[0] - offset
+
+    @property
+    def active(self):
+        return self.process is not None and time.monotonic() < self.until
+
+    def silence(self):
+        self.process = None
+
+    release = silence
+
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        paths.prepare()
+        for file in (paths.HISTORY, paths.SETTINGS, *paths.AUDIO.iterdir()):
+            file.unlink(missing_ok=True)
+        self.start()
+
+    def tearDown(self):
+        self.stop()
+
+    def start(self, seconds=0.5):
+        self.speaker = FakeSpeaker()
+        self.engine = engine.Engine(self.speaker, lambda text, path: write_wav(path, seconds))
+        self.thread = threading.Thread(target=self.engine.work)
+        self.thread.start()
+
+    def stop(self):
+        self.engine.handle({"cmd": "quit"})
+        self.thread.join(3)
+        self.assertFalse(self.thread.is_alive())
+
+    def ask(self, cmd, **fields):
+        answer = self.engine.handle({"cmd": cmd, **fields})
+        self.assertTrue(answer["ok"], answer)
+        return answer
+
+    def until(self, check, limit=4):
+        end = time.monotonic() + limit
+        while time.monotonic() < end:
+            if check():
+                return
+            time.sleep(0.01)
+        self.fail("demorou demais")
+
+    def result(self, answer):
+        return self.ask("ticket", ticket=answer["ticket"])["result"]
+
+    def test_plays_in_order_and_remembers(self):
+        first, second = self.ask("say", text="um"), self.ask("say", text="dois")
+        self.until(lambda: self.result(second))
+        self.assertEqual(self.result(first), "ok")
+        self.assertEqual([s[0] for s in self.speaker.starts], [first["id"], second["id"]])
+        self.assertEqual([i["text"] for i in self.ask("status")["history"]], ["um", "dois"])
+
+    def test_pause_resumes_from_same_point(self):
+        answer = self.ask("say", text="um")
+        self.until(lambda: self.engine.position > 0.15)
+        self.ask("pause", on=True)
+        self.until(lambda: self.speaker.process is None)
+        stopped = self.engine.position
+        time.sleep(0.6)
+        self.assertEqual(self.engine.position, stopped)
+        self.assertIsNone(self.result(answer))
+        self.ask("pause", on=False)
+        self.until(lambda: self.result(answer))
+        self.assertAlmostEqual(self.speaker.starts[1][1], stopped, places=3)
+
+    def test_mute_keeps_going_without_sound(self):
+        self.ask("mute", on=True)
+        answer = self.ask("say", text="um")
+        self.until(lambda: self.result(answer))
+        self.assertEqual(self.result(answer), "ok")
+        self.assertEqual(self.speaker.starts, [])
+        self.assertEqual(len(self.ask("status")["history"]), 1)
+
+    def test_unmute_midway_starts_at_current_point(self):
+        self.ask("mute", on=True)
+        self.ask("say", text="um")
+        self.until(lambda: self.engine.position > 0.15)
+        self.ask("mute", on=False)
+        self.until(lambda: self.speaker.starts)
+        self.assertGreater(self.speaker.starts[0][1], 0.14)
+
+    def test_replay_does_not_duplicate_history(self):
+        first, second = self.ask("say", text="um"), self.ask("say", text="dois")
+        self.until(lambda: self.result(second))
+        by_id = self.ask("replay", id=first["id"])
+        by_position = self.ask("replay", back=1)
+        self.until(lambda: self.result(by_position))
+        self.assertEqual(self.result(by_id), "ok")
+        self.assertEqual([s[0] for s in self.speaker.starts[2:]], [first["id"], second["id"]])
+        self.assertEqual(len(self.ask("status")["history"]), 2)
+
+    def test_skip_and_clear(self):
+        first, second, third = (self.ask("say", text=t) for t in ("um", "dois", "três"))
+        self.until(lambda: self.speaker.active)
+        self.ask("skip")
+        self.until(lambda: self.result(first) == "pulada")
+        self.until(lambda: self.speaker.active)
+        self.ask("clear")
+        self.until(lambda: self.result(second) == "pulada")
+        self.assertEqual(self.result(third), "pulada")
+
+    def test_failure_does_not_stop_the_queue(self):
+        good = self.engine.synthesize
+        self.engine.synthesize = mock.Mock(side_effect=RuntimeError("quebrou"))
+        with mock.patch("builtins.print"):
+            bad = self.ask("say", text="um")
+            self.until(lambda: self.result(bad))
+        self.assertIn("quebrou", self.result(bad))
+        self.engine.synthesize = good
+        after = self.ask("say", text="dois")
+        self.until(lambda: self.result(after) == "ok")
+
+    def test_state_survives_restart(self):
+        answer = self.ask("say", text="um")
+        self.until(lambda: self.result(answer))
+        self.ask("mute", on=True)
+        self.stop()
+        self.start()
+        self.assertTrue(self.ask("status")["muted"])
+        self.assertEqual(self.ask("status")["history"][0]["text"], "um")
+
+    def test_old_audio_is_dropped(self):
+        self.ask("mute", on=True)
+        with mock.patch.object(engine, "KEEP", 2):
+            self.stop()
+            self.start(seconds=0.05)
+            answers = [self.ask("say", text=str(n)) for n in range(4)]
+            self.until(lambda: self.result(answers[-1]))
+        self.assertEqual(len(self.engine.history), 2)
+        self.assertEqual({p.stem for p in paths.AUDIO.iterdir()}, {a["id"] for a in answers[2:]})
+
+    def test_refuses_bad_requests(self):
+        for request in ({"cmd": "say", "text": " "}, {"cmd": "nada"}, {}, {"cmd": "replay"},
+                        {"cmd": "replay", "id": "zzz"}):
+            self.assertFalse(self.engine.handle(request)["ok"], request)
+
+
+class AudioTest(unittest.TestCase):
+    def test_cut_keeps_the_rest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = Path(folder) / "a.wav", Path(folder) / "b.wav"
+            write_wav(source, 1)
+            audio.cut(source, 0.25, target)
+            self.assertAlmostEqual(audio.analyze(target)[0], 0.75, places=2)
+
+
+class ScreenTest(unittest.TestCase):
+    def test_clean_removes_escapes_and_wide_characters(self):
+        self.assertEqual(clean("olá\x1b[2J\n mundo 🎉"), "olá[2J mundo ")
+
+    def test_every_frame_draws_at_any_size(self):
+        item = {"id": "a", "text": "palavra " * 80, "who": "claude", "at": 0}
+        current = {**item, "position": 2, "duration": 5, "ready": True, "level": 0.9, "levels": [0.5] * 100}
+        states = [tui.EMPTY, {**tui.EMPTY, "current": current, "history": [item] * 40, "queue": [item]},
+                  {**tui.EMPTY, "current": {**current, "ready": False, "levels": [], "duration": 0}, "muted": True}]
+        for size in ((10, 3), (72, 23), (80, 24), (200, 60)):
+            screen = tui.Screen()
+            for step in range(0, 90, 3):
+                self.assertEqual(screen.frame(size, step / 10, step / 10).width, size[0])
+            for state in states:
+                screen.state, screen.selected = state, max(0, len(state["history"]) - 1)
+                screen.frame(size, 100, 100)
+
+    def test_render_only_sends_changes(self):
+        first, second = Canvas(20, 5), Canvas(20, 5)
+        background(first, 0)
+        background(second, 0)
+        self.assertEqual(second.render(first), "")
+        second.pixel(3, 4, (1, 2, 3))
+        self.assertLess(len(second.render(first)), 60)
+
+
+if __name__ == "__main__":
+    unittest.main()
