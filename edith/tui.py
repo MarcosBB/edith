@@ -14,6 +14,7 @@ from . import sprites
 from .audio import LEAD
 from .canvas import Canvas, background, blend, clean, truecolor
 from .client import Client, EdithError
+from .engine import VOLUME_STEP
 
 FPS = 14
 MIN_WIDTH, MIN_HEIGHT = 72, 23
@@ -167,8 +168,9 @@ def draw_footer(canvas, state, notice):
     else:
         label, ink = "ESPERANDO", DIM
     canvas.text(2, y, f"EDITH  {label}"[:canvas.width - 16], ink, PANEL)
-    sound = "SOM: MUDO" if state["muted"] else "SOM: LIGADO"
-    canvas.text(canvas.width - len(sound) - 2, y, sound, RED if state["muted"] else CYAN, PANEL)
+    sound = f"{'MUDO' if state['muted'] else 'SOM'} {state['volume']}%"
+    canvas.text(canvas.width - len(sound) - 7, y, sound, RED if state["muted"] else WHITE, PANEL)
+    canvas.text(canvas.width - 5, y, "- +", CYAN, PANEL)
     x = 2
     for key, name in (
         ("espaço", "voltar" if state["paused"] else "pausar"),
@@ -202,7 +204,7 @@ def draw_main(canvas, state, selected, notice, now):
     draw_footer(canvas, state, notice)
 
 
-EMPTY = {"muted": False, "paused": False, "current": None, "queue": [], "history": []}
+EMPTY = {"muted": False, "paused": False, "volume": 100, "current": None, "queue": [], "history": []}
 
 
 class Screen:
@@ -257,6 +259,8 @@ class Screen:
             self.ask("pause")
         elif key == "m":
             self.ask("mute")
+        elif key in ("+", "=", "-", "_"):  # = e _ são as mesmas teclas, com ou sem shift
+            self.ask("volume", by=VOLUME_STEP if key in "+=" else -VOLUME_STEP)
         elif key == "c":
             self.ask("greet")
         elif key == "s":

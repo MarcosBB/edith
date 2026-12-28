@@ -120,6 +120,21 @@ class EngineTest(unittest.TestCase):
         self.until(lambda: self.speaker.starts)
         self.assertGreater(self.speaker.starts[0][1], 0.14)
 
+    def test_volume_changes_midway_and_survives_restart(self):
+        answer = self.ask("say", text="um")
+        self.until(lambda: self.engine.position > 0.15)
+        self.assertEqual(self.ask("volume", by=-10)["volume"], 90)
+        self.until(lambda: len(self.speaker.starts) == 2)
+        self.assertGreater(self.speaker.starts[1][1], 0.15)  # segue do mesmo ponto
+        self.assertEqual(self.speaker.gain, 0.9)
+        self.until(lambda: self.result(answer))
+        self.assertEqual(self.ask("volume", by=999)["volume"], engine.MAX_VOLUME)
+        self.assertEqual(self.ask("volume", to=0)["volume"], 0)
+        self.assertEqual(self.ask("volume", to=70)["volume"], 70)
+        self.stop()
+        self.start()
+        self.assertEqual((self.ask("status")["volume"], self.speaker.gain), (70, 0.7))
+
     def test_replay_does_not_duplicate_history(self):
         first, second = self.ask("say", text="um"), self.ask("say", text="dois")
         self.until(lambda: self.result(second))
@@ -348,6 +363,13 @@ class ScreenTest(unittest.TestCase):
                 screen.state = {**tui.EMPTY, "paused": paused, "muted": muted}
                 keys = "".join(c[0] for c in screen.frame((tui.MIN_WIDTH, tui.MIN_HEIGHT), 1, 1).cells[-1])
                 self.assertIn("q sair", keys)
+
+    def test_volume_keys(self):
+        screen, asked = tui.Screen(), []
+        screen.ask = lambda cmd, **fields: asked.append((cmd, fields["by"]))
+        for key in "+=-_":
+            screen.press(key)
+        self.assertEqual(asked, [("volume", 10), ("volume", 10), ("volume", -10), ("volume", -10)])
 
     def test_render_only_sends_changes(self):
         first, second = Canvas(20, 5), Canvas(20, 5)

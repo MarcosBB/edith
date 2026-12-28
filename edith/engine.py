@@ -10,6 +10,8 @@ import uuid
 from . import audio, greetings, paths
 
 KEEP = 100  # quantas falas ficam guardadas
+MAX_VOLUME = 150  # em %; acima disso o som começa a distorcer
+VOLUME_STEP = 10
 IDLE_EXIT = 15 * 60  # sem nada para fazer e ninguém olhando, o motor se encerra
 
 
@@ -42,6 +44,8 @@ class Engine:
         settings = load(paths.SETTINGS, {})
         self.muted = bool(settings.get("muted"))
         self.paused = bool(settings.get("paused"))
+        self.volume = min(MAX_VOLUME, max(0, int(settings.get("volume", 100))))
+        self.speaker.gain = self.volume / 100
         self.queue = []  # cada pedido: {"ticket", "id", "text", "who", "at", "replay", "keep"}
         self.current = None
         self.position = 0.0
@@ -112,8 +116,23 @@ class Engine:
     def switch(self, name, request):
         value = request.get("on")
         setattr(self, name, (not getattr(self, name)) if value is None else bool(value))
-        save(paths.SETTINGS, {"muted": self.muted, "paused": self.paused})
+        self.save_settings()
         return {name: getattr(self, name)}
+
+    def save_settings(self):
+        save(paths.SETTINGS, {"muted": self.muted, "paused": self.paused, "volume": self.volume})
+
+    def do_volume(self, request):
+        """`to` define o volume em %; `by` soma ao atual."""
+        wanted = request["to"] if request.get("to") is not None else self.volume + (request.get("by") or 0)
+        wanted = min(MAX_VOLUME, max(0, int(wanted)))
+        if wanted != self.volume:
+            self.volume = wanted
+            self.speaker.gain = wanted / 100
+            self.save_settings()
+            if self.speaker.active:
+                self.speaker.silence()  # o `play` recomeça deste ponto, já no volume novo
+        return {"volume": self.volume}
 
     def do_skip(self, request):
         self.skipping = self.current is not None
@@ -148,7 +167,7 @@ class Engine:
             "levels": self.levels,
         }
         return {
-            "muted": self.muted, "paused": self.paused, "current": current,
+            "muted": self.muted, "paused": self.paused, "volume": self.volume, "current": current,
             "queue": list(self.queue), "history": self.history[-KEEP:],
         }
 

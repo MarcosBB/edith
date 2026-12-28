@@ -57,7 +57,8 @@ class Speaker:
     def __init__(self, folder, volume=None):
         self.temp = Path(folder) / "tocando.wav"
         # EDITH_VOLUME=0 permite testar o caminho inteiro sem fazer barulho
-        self.volume = volume if volume is not None else os.environ.get("EDITH_VOLUME", "1")
+        self.volume = float(volume if volume is not None else os.environ.get("EDITH_VOLUME") or 1)
+        self.gain = 1.0  # o volume escolhido na tela; multiplica o de cima
         self.process = None
         self.lock = None
 
@@ -81,7 +82,7 @@ class Speaker:
         self.silence()
         cut(path, offset, self.temp)
         self.process = subprocess.Popen(
-            ["afplay", "-v", str(self.volume), str(self.temp)],
+            ["afplay", "-v", str(self.volume * self.gain), str(self.temp)],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
 

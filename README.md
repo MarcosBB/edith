@@ -36,6 +36,7 @@ edith
 |-------|-----------|
 | `espaço` | pausa e continua do mesmo ponto (na pausa, ela dorme) |
 | `m` | mudo: as falas seguem em texto, sem som |
+| `+` `-` | aumenta e diminui o volume dela, de 0 a 150%, mesmo no meio de uma fala |
 | `↑` `↓` | escolhe uma fala anterior |
 | `enter` | toca de novo a fala escolhida |
 | `c` | ela te cumprimenta, para testar a voz (não fica no histórico) |
@@ -63,6 +64,7 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 | `edith historico` | lista as falas guardadas |
 | `edith replay` | toca a última; `2` é a penúltima; também aceita o id |
 | `edith mudo` / `edith som` | tira e volta o som |
+| `edith volume` | mostra o volume; `edith volume 80` define, `edith volume +` e `edith volume -` mudam de 10 em 10 |
 | `edith pausa` / `edith continua` | para e retoma |
 | `edith pula` / `edith limpa` | pula a atual / pula e esvazia a fila |
 | `edith esquece` | apaga as falas guardadas, sem perguntar |
@@ -76,9 +78,9 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 - As pronúncias dos termos em inglês ficam em `edith/pronuncias.txt` (`palavra=pronúncia`, uma por linha) e valem já na próxima fala.
 - Os cumprimentos do `c` ficam em `edith/greetings.py`: `PHRASES` e `LORE` (universo Marvel) valem sempre, e `SPECIAL` só em certos dias, horas ou datas (sexta-feira, madrugada, Natal...).
 - A Edith nunca toca ao mesmo tempo que outro `say` ou `afplay`: ela espera ele acabar.
-- As últimas 100 falas ficam em `~/.local/share/edith`, com texto e áudio. Mudo e pausa continuam valendo depois de reiniciar.
+- As últimas 100 falas ficam em `~/.local/share/edith`, com texto e áudio. Mudo, pausa e volume continuam valendo depois de reiniciar.
 
-`EDITH_HOME` troca a pasta dos dados, `EDITH_VOZ` troca a voz (nome do `say` ou `com.apple.siri.natural.Nome`) e `EDITH_VOLUME` muda o volume (`0` serve para testar sem som).
+`EDITH_HOME` troca a pasta dos dados, `EDITH_VOZ` troca a voz (nome do `say` ou `com.apple.siri.natural.Nome`) e `EDITH_VOLUME` multiplica o volume (`0` serve para testar sem som).
 
 ## Testes
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import paths
 from .client import Client, EdithError
+from .engine import VOLUME_STEP
 
 
 def build_parser():
@@ -34,6 +35,9 @@ def build_parser():
     greet.add_argument("--esperar", action="store_true", help="só volta quando a fala acabar")
     history = sub.add_parser("historico", help="lista as falas guardadas")
     history.add_argument("-n", type=int, default=10, help="quantas mostrar (padrão: 10)")
+
+    volume = sub.add_parser("volume", help="mostra ou muda o volume (0 a 150)")
+    volume.add_argument("value", nargs="?", metavar="valor", help="ex.: 80, + ou - (de 10 em 10), +25, -25")
 
     for name, text in (
         ("mudo", "tira o som; as falas seguem em texto"), ("som", "volta o som"),
@@ -72,6 +76,18 @@ def requested(client, answer, wait):
     print(answer["id"] + (f" (Edith {' e '.join(notes)})" if notes else ""))
     if wait:
         wait_for(client, answer["ticket"])
+
+
+def change_volume(client, value):
+    if value is None:
+        return client.ask("volume")["volume"]
+    if value in ("+", "-"):
+        value += str(VOLUME_STEP)
+    try:
+        number = int(value.rstrip("%"))
+    except ValueError:
+        raise EdithError("use um número de 0 a 150, + ou -") from None
+    return client.ask("volume", **{"by" if value[0] in "+-" else "to": number})["volume"]
 
 
 def run(args):
@@ -114,6 +130,8 @@ def run(args):
         client.ask("mute", on=command == "mudo")
     elif command in ("pausa", "continua"):
         client.ask("pause", on=command == "pausa")
+    elif command == "volume":
+        print(f"volume: {change_volume(client, args.value)}%")
     elif command == "pula":
         client.ask("skip")
     elif command == "limpa":
@@ -125,6 +143,7 @@ def run(args):
     elif command == "status":
         state = client.ask("status")
         print(f"som: {'mudo' if state['muted'] else 'ligado'}")
+        print(f"volume: {state['volume']}%")
         print(f"pausa: {'sim' if state['paused'] else 'não'}")
         print(f"falando: {state['current']['text'] if state['current'] else '-'}")
         print(f"na fila: {len(state['queue'])}")
