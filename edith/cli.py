@@ -1,8 +1,11 @@
 """Linha de comando da Edith."""
 import argparse
+import shutil
 import sys
 import time
+from pathlib import Path
 
+from . import paths
 from .client import Client, EdithError
 
 
@@ -19,6 +22,8 @@ def build_parser():
     say.add_argument("text", nargs="?", help="o texto; sem ele, lê da entrada padrão")
     say.add_argument("--de", default="claude", help="quem está pedindo (padrão: claude)")
     say.add_argument("--esperar", action="store_true", help="só volta quando a fala acabar")
+
+    say.add_argument("-o", dest="output", type=Path, metavar="arquivo.wav", help="também guarda o áudio neste arquivo")
 
     replay = sub.add_parser("replay", help="toca de novo uma fala anterior")
     replay.add_argument("which", nargs="?", default="1", help="id, ou 1 para a última, 2 para a penúltima...")
@@ -50,6 +55,18 @@ def wait_for(client, ticket):
         time.sleep(0.2)
 
 
+def save_audio(client, answer, target):
+    """Copia o áudio assim que ele é gravado, sem esperar a fala acabar."""
+    source = paths.AUDIO / f"{answer['id']}.wav"
+    while not source.exists():
+        result = client.ask("ticket", ticket=answer["ticket"])["result"]
+        if result and not source.exists():
+            raise EdithError(result if result.startswith("erro") else "a fala foi cancelada antes de ser gravada")
+        time.sleep(0.1)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+
+
 def requested(client, answer, wait):
     notes = [n for n, on in (("no mudo", answer["muted"]), ("pausada", answer["paused"])) if on]
     print(answer["id"] + (f" (Edith {' e '.join(notes)})" if notes else ""))
@@ -73,7 +90,14 @@ def run(args):
 
     if command == "fala":
         text = args.text if args.text is not None else sys.stdin.read()
-        requested(client, client.ask("say", text=text, who=args.de), args.esperar)
+        if args.output and args.output.suffix.lower() != ".wav":
+            raise EdithError("o arquivo do -o precisa terminar em .wav")
+        answer = client.ask("say", text=text, who=args.de)
+        requested(client, answer, wait=False)
+        if args.output:
+            save_audio(client, answer, args.output)
+        if args.esperar:
+            wait_for(client, answer["ticket"])
     elif command == "oi":
         requested(client, client.ask("greet"), args.esperar)
     elif command == "replay":

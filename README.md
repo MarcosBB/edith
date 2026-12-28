@@ -42,6 +42,7 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 | Comando | O que faz |
 |---------|-----------|
 | `edith fala --esperar "texto"` | só volta quando a fala acabar |
+| `edith fala -o arquivo.wav "texto"` | também guarda o áudio no arquivo; volta quando ele estiver gravado |
 | `edith fala --de ci "texto"` | diz quem pediu (padrão: `claude`) |
 | `echo "texto" \| edith fala` | lê da entrada padrão |
 | `edith oi` | ela te cumprimenta, para testar a voz (não fica no histórico) |
