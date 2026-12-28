@@ -192,7 +192,8 @@ class ScreenTest(unittest.TestCase):
         item = {"id": "a", "text": "palavra " * 80, "who": "claude", "at": 0}
         current = {**item, "position": 2, "duration": 5, "ready": True, "level": 0.9, "levels": [0.5] * 100}
         states = [tui.EMPTY, {**tui.EMPTY, "current": current, "history": [item] * 40, "queue": [item]},
-                  {**tui.EMPTY, "current": {**current, "ready": False, "levels": [], "duration": 0}, "muted": True}]
+                  {**tui.EMPTY, "current": {**current, "ready": False, "levels": [], "duration": 0}, "muted": True},
+                  {**tui.EMPTY, "paused": True}, {**tui.EMPTY, "paused": True, "muted": True, "current": current}]
         for size in ((10, 3), (72, 23), (80, 24), (200, 60)):
             screen = tui.Screen()
             for step in range(0, 90, 3):

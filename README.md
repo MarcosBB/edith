@@ -20,7 +20,7 @@ edith
 
 | Tecla | O que faz |
 |-------|-----------|
-| `espaço` | pausa e continua do mesmo ponto |
+| `espaço` | pausa e continua do mesmo ponto (na pausa, ela dorme) |
 | `m` | mudo: as falas seguem em texto, sem som |
 | `↑` `↓` | escolhe uma fala anterior |
 | `enter` | toca de novo a fala escolhida |

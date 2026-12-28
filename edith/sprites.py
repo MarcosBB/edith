@@ -10,7 +10,7 @@ PALETTE = {
     "W": (255, 252, 255),  # pele
     "L": (208, 246, 252),  # lente
     "S": (72, 220, 236),   # macacão
-    "R": (232, 62, 110),   # boca aberta e fita do mudo
+    "R": (232, 62, 110),   # boca aberta e X do mudo
     "m": (168, 146, 200),  # canto do sorriso, meio pixel na série
     "C": (255, 247, 234),  # paraquedas
     "c": (236, 214, 226),  # dobras do paraquedas
@@ -33,10 +33,10 @@ HEAD = """
 ......kHHkKKKWWWKKK...
 ......kHHkWWWWWWWk....
 .......kkkWWWWWWk.....
+..........kkkkkk......
 """
 
 BODY = """
-..........kkkkkk....
 ........KKSKWWKSKK..
 ........SSSKWWKSSS..
 ........KSSSKKSSSK..
@@ -126,10 +126,21 @@ def stamp(canvas, art, x, y, mirror=False):
                 canvas.pixel(x + dx, y + dy, PALETTE[key])
 
 
+MUTE_BADGE = """
+.KKKKKKKK.
+KKKKWKKKKK
+KKWWWKRKRK
+KWWWWKKRKK
+KKWWWKRKRK
+KKKKWKKKKK
+.KKKKKKKK.
+"""
+
+
 def edith(canvas, x, y, arm="down", mouth=0.0, blink=False, muted=False, wide=False):
-    """Desenha a Edith. `arm`: down, wave ou chute; `mouth`: abertura de 0 a 1."""
-    stamp(canvas, HEAD, x, y)
-    stamp(canvas, BODY, x, y + 15)
+    """Desenha a Edith em pé. `arm`: down, wave ou chute; `mouth`: abertura de 0 a 1."""
+    stamp(canvas, BODY, x, y + 16)
+    draw_head(canvas, x, y, 0 if muted else mouth, blink)
     if arm == "chute":
         stamp(canvas, ARM_NEAR, x + 2, y + 10, mirror=True)
     else:
@@ -138,22 +149,49 @@ def edith(canvas, x, y, arm="down", mouth=0.0, blink=False, muted=False, wide=Fa
         stamp(canvas, ARM_DOWN, x + 16, y + 16)
     else:
         stamp(canvas, ARM_WIDE if wide else ARM_NEAR, x + 16, y + 10)
-    if blink:
+    if muted:
+        stamp(canvas, MUTE_BADGE, x + 21, y + 9)
+
+
+def draw_head(canvas, x, y, mouth=0.0, closed=False):
+    stamp(canvas, HEAD, x, y)
+    if closed:
         for left in (10, 15):
             stamp(canvas, "LLL\nKKK", x + left, y + 9)
-    draw_mouth(canvas, x + 11, y + 12, mouth, muted)
-
-
-def draw_mouth(canvas, x, y, opening, muted):
-    if muted:
-        art = ".......\nRRRRR\nRRRRR"
-    elif opening < 0.18:
+    if mouth < 0.18:
         art = "....m\n..KK."
-    elif opening < 0.55:
+    elif mouth < 0.55:
         art = "....m\n.KKK.\n.KRK."
     else:
         art = "....m\nKKKK.\nKRRK."
-    stamp(canvas, art, x, y)
+    stamp(canvas, art, x + 11, y + 12)
+
+
+def asleep(canvas, x, y, time, muted=False):
+    """Dormindo sentada, com o paraquedas de cobertor. Ocupa o mesmo espaço da pose em pé."""
+    breath = int(time % 3.2 > 1.6)
+    head, floor = y + 13 + breath, y + HEIGHT - 1
+    draw_head(canvas, x, head, closed=True)
+    half, previous = 15, None
+    for dx in range(-half, half + 1):
+        t = abs(dx) / half
+        top = floor - round((9 - breath) * (1 - t ** 2.6) ** 0.7)
+        for py in range(top, floor + 1):
+            fold = abs(dx) in (5, 11) and py > top + 3
+            canvas.pixel(x + CENTER + dx, py, PALETTE["c" if fold else "C"])
+        near = top if previous is None else previous
+        for py in range(min(top, near), max(top, near) + 1):
+            canvas.pixel(x + CENTER + dx, py, PALETTE["K"])
+        canvas.pixel(x + CENTER + dx, floor, PALETTE["K"])
+        previous = top
+    for i in range(3):  # Zs que sobem e crescem
+        life = (time / 5 + i / 3) % 1
+        size = 4 + int(life * 2)
+        lines = ["K" * size] + ["." * (size - 2 - n) + "K" for n in range(size - 2)] + ["K" * size]
+        drift = round(1.5 * math.sin(life * 6))
+        stamp(canvas, "\n".join(lines), x + 22 + drift, y + 16 - size - round(life * 20))
+    if muted:
+        stamp(canvas, MUTE_BADGE, x + 21, y + 21)
 
 
 def parachute(canvas, cx, top, hands):

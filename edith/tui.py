@@ -102,7 +102,9 @@ def draw_bubble(canvas, state, x, y, width, height):
     inner, rows = width - 4, height - 4
     current = state["current"]
     if not current:
-        if state["queue"]:
+        if state["paused"]:
+            message = "Zzz... Aperte espaço para me acordar."
+        elif state["queue"]:
             message = "Já vou falar..."
         elif state["muted"]:
             message = "Estou no mudo. O que me pedirem aparece aqui em texto."
@@ -180,16 +182,18 @@ def draw_footer(canvas, state, notice):
 
 def draw_main(canvas, state, selected, notice, now):
     current = state["current"]
-    talking = bool(current and current["ready"] and not state["paused"])
+    talking = bool(current and current["ready"])
     x, y = home(canvas)
-    sprites.edith(
-        canvas, x, y,
-        arm="wave" if talking and int(now / 1.6) % 2 else "down",
-        wide=int(now * 3) % 2 == 1,
-        mouth=current["level"] if talking else 0,
-        blink=state["paused"] or now % 4.2 < 0.15, muted=state["muted"],
-    )
-    left = 35
+    if state["paused"]:
+        sprites.asleep(canvas, x, y, now, muted=state["muted"])
+    else:
+        gesture = talking and not state["muted"] and int(now / 1.6) % 2
+        sprites.edith(
+            canvas, x, y, arm="wave" if gesture else "down", wide=int(now * 3) % 2 == 1,
+            mouth=current["level"] if talking else 0,
+            blink=now % 4.2 < 0.15, muted=state["muted"],
+        )
+    left = 37
     width = min(canvas.width - left - 2, 90)
     usable = canvas.height - 4
     bubble = max(8, min(14, usable * 45 // 100))
