@@ -364,6 +364,12 @@ class ScreenTest(unittest.TestCase):
                 keys = "".join(c[0] for c in screen.frame((tui.MIN_WIDTH, tui.MIN_HEIGHT), 1, 1).cells[-1])
                 self.assertIn("q sair", keys)
 
+    def test_accepts_an_older_engine(self):
+        screen = tui.Screen(False)
+        screen.ask = lambda cmd: {k: v for k, v in tui.EMPTY.items() if k != "volume"}
+        screen.refresh()
+        screen.frame((80, 24), 1, 1)
+
     def test_volume_keys(self):
         screen, asked = tui.Screen(), []
         screen.ask = lambda cmd, **fields: asked.append((cmd, fields["by"]))

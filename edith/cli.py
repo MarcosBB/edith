@@ -143,7 +143,7 @@ def run(args):
     elif command == "status":
         state = client.ask("status")
         print(f"som: {'mudo' if state['muted'] else 'ligado'}")
-        print(f"volume: {state['volume']}%")
+        print(f"volume: {state.get('volume', 100)}%")
         print(f"pausa: {'sim' if state['paused'] else 'não'}")
         print(f"falando: {state['current']['text'] if state['current'] else '-'}")
         print(f"na fila: {len(state['queue'])}")

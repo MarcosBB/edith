@@ -295,7 +295,7 @@ class Screen:
             chosen = old[-1 - self.selected]["id"]
             ids = [item["id"] for item in reversed(new)]
             self.selected = ids.index(chosen) if chosen in ids else max(0, len(ids) - 1)
-        self.state = fresh
+        self.state = {**EMPTY, **fresh}  # um motor de versão anterior pode não mandar tudo
 
     def read_keys(self, timeout):
         if not select.select([sys.stdin], [], [], timeout)[0]:
