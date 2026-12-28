@@ -10,7 +10,7 @@ from unittest import mock
 
 os.environ["EDITH_HOME"] = tempfile.mkdtemp(prefix="edith-teste-", dir="/tmp")
 
-from edith import audio, engine, paths, tui  # noqa: E402
+from edith import audio, engine, paths, speech, tui  # noqa: E402
 from edith.canvas import Canvas, background, clean  # noqa: E402
 
 
@@ -196,6 +196,24 @@ class AudioTest(unittest.TestCase):
             write_wav(source, 1)
             audio.cut(source, 0.25, target)
             self.assertAlmostEqual(audio.analyze(target)[0], 0.75, places=2)
+
+
+class SpeechTest(unittest.TestCase):
+    def test_words_are_replaced_whole_and_in_any_case(self):
+        words = {"deploy": "deplói", "pull": "pul"}
+        self.assertEqual(speech.pronounce("Deploy do pullover: PULL", words), "deplói do pullover: pul")
+        self.assertEqual(speech.pronounce("[[slnc 9]] pull", words), "[[slnc 9]] pul")
+
+    def test_bundled_list_is_used(self):
+        self.assertGreater(len(speech.load_words()), 150)
+        self.assertEqual(speech.prepare("O deploy acabou. Fim"), "O deplói acabou. [[slnc 450]] Fim")
+
+    def test_voice_prefers_best_quality(self):
+        basic = "Eddy (Português (Brasil)) pt_BR    # Olá\nLuciana (Português (Brasil)) pt_BR    # Olá\n"
+        self.assertEqual(speech.choose_voice(basic, "Luciana"), "Luciana (Português (Brasil))")
+        self.assertEqual(
+            speech.choose_voice(basic + "Luciana (Premium) pt_BR    # Olá", "Luciana"), "Luciana (Premium)")
+        self.assertIsNone(speech.choose_voice(basic, "Samantha"))
 
 
 class ScreenTest(unittest.TestCase):

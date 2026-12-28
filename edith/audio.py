@@ -2,36 +2,25 @@
 import array
 import fcntl
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import wave
 from pathlib import Path
 
+from . import speech
+
 LEAD = 0.6  # silêncio inicial, para a saída de som acordar sem cortar o começo
 STEP = 0.05  # tamanho de cada passo da curva de volume, em segundos
-
-
-def pronounce(text):
-    """Usa as pronúncias do `fala`, se ele existir; senão devolve o texto como veio."""
-    fala = shutil.which("fala") or str(Path.home() / ".local/bin/fala")
-    try:
-        done = subprocess.run(
-            [fala, "--texto", "--", text], capture_output=True, text=True, timeout=10
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return text
-    return done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else text
 
 
 def synthesize(text, path):
     """Grava o texto em WAV. O arquivo só aparece em `path` quando está completo."""
     partial = path.with_name(f"parcial-{path.name}")
-    script = f"[[slnc {int(LEAD * 1000)}]] {pronounce(text)}"
+    script = f"[[slnc {int(LEAD * 1000)}]] {speech.prepare(text)}"
     try:
         subprocess.run(
-            ["say", "-o", str(partial), "--data-format=LEI16@22050", "-f", "-"],
+            ["say", *speech.voice_options(), "-o", str(partial), "--data-format=LEI16@22050", "-f", "-"],
             input=script.encode(), check=True, capture_output=True, timeout=300,
         )
         duration, _ = analyze(partial)
