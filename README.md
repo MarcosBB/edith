@@ -85,3 +85,7 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 ```bash
 python3 -m unittest discover -s tests
 ```
+
+## Licença
+
+O código usa a licença [MIT](LICENSE). A personagem Edith e a série VisionQuest são da Marvel e não fazem parte dela.
