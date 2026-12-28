@@ -2,21 +2,35 @@
 
 Interface de voz 8-bit no terminal. O Claude pede uma fala, a Edith fala.
 
-Projeto pessoal de fã, inspirado na bonequinha da agente Edith da série VisionQuest.
+![A Edith falando, com o texto num balão e as falas anteriores embaixo](docs/falando.png)
+
+Projeto pessoal de fã, inspirado na bonequinha da agente Edith da série VisionQuest. Não tem ligação com a Marvel nem com a Disney.
 
 ## Instalar
 
 Precisa de macOS e Python 3, sem outras dependências. O Xcode é opcional: só a voz da Siri usa.
 
 ```bash
+git clone https://github.com/MarcosBB/edith.git
+cd edith
 ./install.sh
 ```
+
+O comando `edith` vai para `~/.local/bin`, que precisa estar no PATH.
 
 ## A tela
 
 ```bash
 edith
 ```
+
+| Ela chega de paraquedas | E se apresenta |
+|---|---|
+| ![A Edith descendo de paraquedas](docs/paraquedas.png) | ![A Edith acenando e se apresentando](docs/entrada.png) |
+
+| Na pausa, ela dorme | No mudo, as falas seguem em texto |
+|---|---|
+| ![A Edith dormindo enrolada no paraquedas](docs/dormindo.png) | ![A Edith com o aviso de som desligado](docs/mudo.png) |
 
 | Tecla | O que faz |
 |-------|-----------|
@@ -61,10 +75,10 @@ O comando volta na hora e mostra o id da fala. A tela não precisa estar aberta.
 - A voz é a Sandra, a feminina brasileira da Siri. Ela precisa do Xcode (ou das ferramentas de linha de comando) e deve ser baixada em Ajustes → Acessibilidade → Leitura e Fala → ⓘ de Voz do sistema → Voz → Siri → Voz 2. Sem ela, a Edith usa a Luciana, mais robótica.
 - As pronúncias dos termos em inglês ficam em `edith/pronuncias.txt` (`palavra=pronúncia`, uma por linha) e valem já na próxima fala.
 - Os cumprimentos do `c` ficam em `edith/greetings.py`: `PHRASES` e `LORE` (universo Marvel) valem sempre, e `SPECIAL` só em certos dias, horas ou datas (sexta-feira, madrugada, Natal...).
-- A Edith e o comando `fala` do `claude-config` nunca tocam ao mesmo tempo.
+- A Edith nunca toca ao mesmo tempo que outro `say` ou `afplay`: ela espera ele acabar.
 - As últimas 100 falas ficam em `~/.local/share/edith`, com texto e áudio. Mudo e pausa continuam valendo depois de reiniciar.
 
-`EDITH_HOME` troca a pasta dos dados `EDITH_VOZ` troca a voz (nome do `say` ou `com.apple.siri.natural.Nome`) e `EDITH_VOLUME` muda o volume (`0` serve para testar sem som).
+`EDITH_HOME` troca a pasta dos dados, `EDITH_VOZ` troca a voz (nome do `say` ou `com.apple.siri.natural.Nome`) e `EDITH_VOLUME` muda o volume (`0` serve para testar sem som).
 
 ## Testes
 
